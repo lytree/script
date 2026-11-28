@@ -17,7 +17,7 @@
 | [`github-enhanced.user.js`](github-enhanced.user.js) | Github 增强 · 高速下载 | [XIU2/UserScript](https://github.com/XIU2/UserScript) | 2.6.41 | GPL-3.0 |
 | [`zhihu-beautification.user.js`](zhihu-beautification.user.js) | 知乎美化 | [XIU2/UserScript](https://github.com/XIU2/UserScript) | 1.5.24 | GPL-3.0 |
 | [`zhihu-enhanced.user.js`](zhihu-enhanced.user.js) | 知乎增强 | [XIU2/UserScript](https://github.com/XIU2/UserScript) | 2.3.32 | GPL-3.0 |
-| [`ferrylink.user.js`](ferrylink.user.js) | 网盘直链下载助手（FerryLink） | [Wjavan/FerryLink](https://github.com/Wjavan/FerryLink) | 1.6.1 | GPL-3.0 |
+| [`ferrylink.user.js`](ferrylink.user.js) | 网盘直链下载助手（FerryLink） | [Wjavan/FerryLink](https://github.com/Wjavan/FerryLink) | 1.7.0 | GPL-3.0 |
 | [`douyin-dl.user.js`](douyin-dl.user.js) | 抖音下载 | [zhzLuke96/douyin-dl-user-js](https://github.com/zhzLuke96/douyin-dl-user-js) | 1.5.15 | MIT |
 | [`betterx.user.js`](betterx.user.js) | 更好的 X（BetterX） | [Iskongkongyo/BetterX](https://github.com/Iskongkongyo/BetterX) | 4.0.0 | MIT |
 

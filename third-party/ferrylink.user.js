@@ -1,11 +1,11 @@
 // ==UserScript==
 // @name              FerryLink
 // @namespace         https://github.com/Wjavan/FerryLink
-// @version           1.6.5
+// @version           1.7.0
 // @author            Wjavan
-// @description       支持百度/阿里/天翼/迅雷/夸克/移动/城通网盘直链下载。支持 HTTP/JSON-RPC/cURL，推送至 IDM/XDown/Aria2/NDM/Motrix/终端。基于油小猴(youxiaohou.com)的网盘直链下载助手修改。
+// @description       支持百度/阿里/天翼/迅雷/夸克/移动/城通/光鸭网盘直链下载。支持 HTTP/JSON-RPC/cURL，推送至 IDM/XDown/Aria2/BitComet/Motrix/终端。基于油小猴(youxiaohou.com)的网盘直链下载助手修改。
 // @copyright         2026, Wjavan (https://github.com/Wjavan)
-// @license           GPL-3.0
+// @license           GPL-3.0-or-later
 // @compatible        Chrome
 // @compatible        Edge
 // @compatible        Firefox
@@ -13,7 +13,7 @@
 // @website           https://github.com/Wjavan/FerryLink
 // @source            https://github.com/Wjavan/FerryLink
 // @supportURL        https://github.com/Wjavan/FerryLink/issues
-// @icon              data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMC4yNSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzFFNUFBMCIvPjxzdG9wIG9mZnNldD0iMC41NSIgc3RvcC1jb2xvcj0iIzEyM0M3MiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBBMjM0NCIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJodWxsIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZCNjNGIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRTg3NjBGIi8+PC9saW5lYXJHcmFkaWVudD48Y2xpcFBhdGggaWQ9InNxdWlyY2xlIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExNiIvPjwvY2xpcFBhdGg+PC9kZWZzPjxnIGNsaXAtcGF0aD0idXJsKCNzcXVpcmNsZSkiPjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiBmaWxsPSJ1cmwoI2JnKSIvPjxwYXRoIGQ9Ik0wLDQzNCBDIDY4LDQwOCAxMjQsNDA4IDE4MCw0MzQgQyAyMzYsNDYwIDI5Miw0NjAgMzQ4LDQzNCBDIDQwNCw0MDggNDYwLDQwOCA1MTIsNDM0IEw1MTIsNTEyIEwwLDUxMiBaIgogICAgICAgICAgZmlsbD0iIzFGNUU5QyIvPjxwYXRoIGQ9Ik0wLDQ3MiBDIDc2LDQ0NiAxMzIsNDQ2IDE4OCw0NzIgQyAyNDQsNDk4IDMwMCw0OTggMzU2LDQ3MiBDIDQxMiw0NDYgNDY4LDQ0NiA1MTIsNDcyIEw1MTIsNTEyIEwwLDUxMiBaIgogICAgICAgICAgZmlsbD0iIzNCOENEMCIvPjxyZWN0IHg9IjIzNiIgeT0iNjAiIHdpZHRoPSI0NCIgaGVpZ2h0PSIxNzAiIHJ4PSIxMCIgZmlsbD0iI0ZGRkZGRiIvPjxwYXRoIGQ9Ik0xNjIsMjI2IEwzNTAsMjI2IEwyNTYsMzIwIFoiIGZpbGw9IiNGRkZGRkYiLz48cmVjdCB4PSIyMTgiIHk9IjMzMiIgd2lkdGg9Ijc2IiBoZWlnaHQ9IjQwIiByeD0iMTIiIGZpbGw9IiNGRkZGRkYiLz48cmVjdCB4PSIyMzYiIHk9IjM0NCIgd2lkdGg9IjQwIiBoZWlnaHQ9IjExIiByeD0iNSIgZmlsbD0iIzdGQjNFMCIvPjxwYXRoIGQ9Ik0xNjIsMzc4IEwzNTAsMzc4IFEzNjAsMzc4IDM1NywzODcgTDM0MCw0MTAgUTMzNiw0MTYgMzI4LDQxNiBMMTg0LDQxNiBRMTc2LDQxNiAxNzIsNDEwIEwxNTUsMzg3IFExNTIsMzc4IDE2MiwzNzggWiIKICAgICAgICAgIGZpbGw9InVybCgjaHVsbCkiLz48cmVjdCB4PSIxNDkiIHk9IjM2NiIgd2lkdGg9IjIxNCIgaGVpZ2h0PSIxMiIgcng9IjYiIGZpbGw9IiNGRkZGRkYiLz48L2c+PC9zdmc+
+// @icon              data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMC4yNSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzFFNUFBMCIvPjxzdG9wIG9mZnNldD0iMC41NSIgc3RvcC1jb2xvcj0iIzEyM0M3MiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBBMjM0NCIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJodWxsIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZCNjNGIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRTg3NjBGIi8+PC9saW5lYXJHcmFkaWVudD48Y2xpcFBhdGggaWQ9InNxdWlyY2xlIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExNiIvPjwvY2xpcFBhdGg+PC9kZWZzPjxnIGNsaXAtcGF0aD0idXJsKCNzcXVpcmNsZSkiPjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiBmaWxsPSJ1cmwoI2JnKSIvPjxwYXRoIGQ9Ik0wLDQzNCBDIDY4LDQwOCAxMjQsNDA4IDE4MCw0MzQgQyAyMzYsNDYwIDI5Miw0NjAgMzQ4LDQzNCBDIDQwNCw0MDggNDYwLDQwOCA1MTIsNDM0IEw1MTIsNTEyIEwwLDUxMiBaIgogICAgICAgICAgZmlsbD0iIzFGNUU5QyIvPjxwYXRoIGQ9Ik0wLDQ3MiBDIDc2LDQ0NiAxMzIsNDQ2IDE4OCw0NzIgQyAyNDQsNDk4IDMwMCw0OTggMzU2LDQ3MiBDIDQxMiw0NDYgNDY4LDQ0NiA1MTIsNDcyIEw1MTIsNTEyIEwwLDUxMiBaIgogICAgICAgICAgZmlsbD0iIzNCOENEMCIvPjxyZWN0IHg9IjIzNiIgeT0iNjAiIHdpZHRoPSI0NCIgaGVpZ2h0PSIxNzAiIHJ4PSIxMCIgZmlsbD0iI0ZGRkZGRiIvPjxwYXRoIGQ9Ik0xNjIsMjI2IEwzNTAsMjI2IEwyNTYsMzIwIFoiIGZpbGw9IiNGRkZGRkYiLz48cmVjdCB4PSIyMTgiIHk9IjMzMiIgd2lkdGg9Ijc2IiBoZWlnaHQ9IjQwIiByeD0iMTIiIGZpbGw9IiNGRkZGRkYiLz48cmVjdCB4PSIyMzYiIHk9IjM0NCIgd2lkdGg9IjQwIiBoZWlnaHQ9IjExIiByeD0iNSIgZmlsbD0iIzdGQjNFMCIvPjxwYXRoIGQ9Ik0xNjIsMzc4IEwzNTAsMzc4IFEzNjAsMzc4IDM1NywzODcgTDM0MCw0MTAgUTMzNiw0MTYgMzI4LDQxNiBMMTg0LDQxNiBRMTc2LDQxNiAxNzIsNDEwIEwxNTUsMzg3IFExNTIsMzc4IDE2MiwzNzggWiIKICAgICAgICAgIGZpbGw9InVybCgjaHVsbCkiLz48cmVjdCB4PSIxNDkiIHk9IjM2NiIgd2lkdGg9IjIxNCIgaGVpZ2h0PSIxMiIgcng9IjYiIGZpbGw9IiNGRkZGRkYiLz48L2c+PC9zdmc+
 // @match             *://pan.baidu.com/disk/home*
 // @match             *://yun.baidu.com/disk/home*
 // @match             *://pan.baidu.com/disk/main*
@@ -31,6 +31,7 @@
 // @match             *://*.ctfile.net/*
 // @match             *://*.ctfile.cn/*
 // @match             *://*.545c.com/*
+// @match             *://www.guangyapan.com/*
 // @noframes
 // @run-at            document-start
 // @require           https://registry.npmmirror.com/jquery/3.7.0/files/dist/jquery.min.js
@@ -54,6 +55,8 @@
 // @connect           ctfile.com
 // @connect           tv002.com
 // @connect           ctcontents.com
+// @connect           guangyapan.com
+// @connect           guangyacdn.com
 // @grant             GM_xmlhttpRequest
 // @grant             GM_setClipboard
 // @grant             GM_setValue
@@ -112,7 +115,7 @@
         } catch (e) { }
     }
     let pageNum = '', selectedFiles = [], panInfo = {}, color = '',
-        doc = $(document), downloadProgress = {}, pendingRequests = {}, intervals = {};
+        doc = $(document);
 
     const MARK_OK = '<span class="fl-mark ok">✓</span>';
     const MARK_NO = '<span class="fl-mark no">✗</span>';
@@ -549,31 +552,17 @@
             let l = md5(a + ":" + n);
             return md5(A + l).toUpperCase();
         },
-        _resetData() {
-                    downloadProgress = {};
-                    $.each(pendingRequests, (key) => {
-                        (pendingRequests[key]).abort();
-                    });
-                    $.each(intervals, (key) => {
-                        clearInterval(intervals[key]);
-                    });
-                    intervals = {};
-                    pendingRequests = {};
-                },
         post(url, data, headers, type) {
                             if (this.isType(data) === 'object') {
                                 data = JSON.stringify(data);
                             }
                             return new Promise((resolve, reject) => {
-                                const key = 'post_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-                                const clear = () => { delete pendingRequests[key]; };
-                                pendingRequests[key] = GM_xmlhttpRequest({
+                                GM_xmlhttpRequest({
                                     method: "POST", url, headers, data,
                                     responseType: type || 'json',
                                     timeout: 30000,
-                                    ontimeout: () => { clear(); reject(new Error('请求超时（30s）')); },
+                                    ontimeout: () => { reject(new Error('请求超时（30s）')); },
                                     onload: (res) => {
-                                        clear();
                                         if (type === 'blob') { resolve(res); return; }
                                         if (res.status >= 400) {
                                             const body = res.response || res.responseText || '';
@@ -588,63 +577,44 @@
                                         resolve(res.response || res.responseText);
                                     },
                                     onerror: (err) => {
-                                        clear();
                                         reject(err);
                                     },
                                 });
                             });
                         },
-        get(url, headers, type, extra) {
+        get(url, headers, type) {
             headers = Object.assign({ 'Referer': location.origin }, headers);
             return new Promise((resolve, reject) => {
-                const key = 'get_' + (extra && extra.index != null ? extra.index : Date.now());
-                const clear = () => { delete pendingRequests[key]; };
-                let requestObj = GM_xmlhttpRequest({
+                GM_xmlhttpRequest({
                     method: "GET", url, headers,
                     responseType: type || 'json',
                     timeout: type === 'blob' ? 0 : 30000,
-                    ontimeout: () => { clear(); reject(new Error('请求超时（30s）')); },
+                    ontimeout: () => { reject(new Error('请求超时（30s）')); },
                     onload: (res) => {
-                        clear();
                         resolve(res.response || res.responseText);
                     },
-                    onprogress: (res) => {
-                        if (extra && extra.filename && extra.index != null) {
-                            res.total > 0 ? downloadProgress[extra.index] = Math.floor(res.loaded * 100 / res.total) : downloadProgress[extra.index] = 0;
-                        }
-                    },
-                    onloadstart() {
-                        if (extra && extra.filename && extra.index != null) {
-                            downloadProgress[extra.index] = 0;
-                        }
-                    },
                     onerror: (err) => {
-                        clear();
                         reject(err);
                     },
                 });
-                pendingRequests[key] = requestObj;
             });
         },
         getFinalUrl(url, headers) {
             headers = Object.assign({ 'Referer': location.origin }, headers);
             return new Promise((resolve, reject) => {
-                const key = 'finalurl_' + Date.now();
-                const done = (v) => { delete pendingRequests[key]; resolve(v); };
-                pendingRequests[key] = GM_xmlhttpRequest({
+                GM_xmlhttpRequest({
                     method: "HEAD", url, headers,
                     timeout: 10000,
-                    ontimeout: () => { delete pendingRequests[key]; reject(new Error('请求超时（10s）')); },
-                    onload: (res) => { done(res.finalUrl || url); },
+                    ontimeout: () => { reject(new Error('请求超时（10s）')); },
+                    onload: (res) => { resolve(res.finalUrl || url); },
                     onerror: () => {
-                        delete pendingRequests[key];
-                        pendingRequests[key] = GM_xmlhttpRequest({
+                        GM_xmlhttpRequest({
                             method: "GET", url,
                             headers: Object.assign({}, headers, { 'Range': 'bytes=0-0' }),
                             timeout: 10000,
-                            ontimeout: () => { delete pendingRequests[key]; reject(new Error('请求超时（10s）')); },
-                            onload: (res) => { done(res.finalUrl || url); },
-                            onerror: () => { delete pendingRequests[key]; resolve(url); }
+                            ontimeout: () => { reject(new Error('请求超时（10s）')); },
+                            onload: (res) => { resolve(res.finalUrl || url); },
+                            onerror: () => { resolve(url); }
                         });
                     }
                 });
@@ -1090,6 +1060,18 @@
                 this.showSetting();
             });
         },
+        // 先关掉上次弹窗，否则会沿用它的位置
+        loading() {
+            Swal.close();
+            Swal.fire({
+                position: 'center',
+                title: '获取下载链接',
+                html: '<div class="fl-fetch-progress">正在获取…</div>',
+                allowOutsideClick: false,
+                showConfirmButton: false
+            });
+            Swal.showLoading();
+        },
         panelNotice(text, type, ms) {
             base._lastNotice = text;
             $('.fl-dl-toast').remove();
@@ -1135,14 +1117,8 @@
             doc.on('click', '.listener-dl-execute', async () => {
                 if (!downloadState.downloader || !downloadState.protocol) return;
                 if (!base.panelFiles || !base.panelFiles.length) return;
-                if (base._executing) return;   // 上一次还没跑完，重复点会把提示弹两遍
-                base._executing = true;
-                try {
-                    const files = base.panelFiles.map((f, i) => ({ ...f, _idx: i }));
-                    await base.executeAction(files, base._activeAdapter);
-                } finally {
-                    base._executing = false;
-                }
+                const files = base.panelFiles.map((f, i) => ({ ...f, _idx: i }));
+                await base.executeAction(files, base._activeAdapter);
             });
             doc.on('click', '.listener-dl-copy-name', (e) => {
                 if (!base.panelFiles || !base.panelFiles.length) return;
@@ -1187,11 +1163,11 @@
                 e.stopPropagation();
                 base.showSetting();
             });
+            doc.on('click', '.listener-dl-confirm', () => Swal.close());
             doc.on('click', '.listener-dl-retry', async () => {
                 const adapter = base._activeAdapter;
                 if (!adapter) return;
-                Swal.close();
-                Swal.showLoading();
+                base.loading();
                 try { await adapter.getPCSLink(); }
                 catch (err) { Swal.close(); base.renderErrorPanel('获取下载链接失败：' + (err && err.message || '未知错误'), adapter); }
                 finally { if (document.querySelector('.swal2-popup.swal2-loading')) Swal.close(); }
@@ -1447,17 +1423,16 @@
                 width: 860,
                 padding: '16px 24px 16px',
                 customClass: { popup: 'fl-popup' },
-                willClose: () => { base._resetData(); },
             });
             base._updateMainButton();
             base._paintLinkCells();
         },
-        renderErrorPanel(errMsg, adapter) {
+        renderErrorPanel(errMsg, adapter, okText) {
             base._activeAdapter = adapter;
             base.panelFiles = [];
             Swal.fire({
                 title: '获取下载链接失败',
-                html: `<div class="fl-dl-panel"><div class="fl-dl-error">${base.esc(errMsg)}<br><button class="fl-dl-retry listener-dl-retry">重试</button></div></div>`,
+                html: `<div class="fl-dl-panel"><div class="fl-dl-error">${base.esc(errMsg)}<br>${okText ? `<button class="fl-dl-retry listener-dl-confirm">${okText}</button>` : '<button class="fl-dl-retry listener-dl-retry">重试</button>'}</div></div>`,
                 allowOutsideClick: false,
                 showCloseButton: true, showConfirmButton: false,
                 width: 860,
@@ -1467,6 +1442,8 @@
         _updateMainButton() {
             const $btn = $('.listener-dl-execute');
             if (!$btn.length) return;
+            const $panel = $btn.closest('.fl-dl-panel');
+            if ($panel[0] && $panel[0].__flBusy) return;
             if (!base.panelFiles || !base.panelFiles.length) { $btn.prop('disabled', true).text('请先在页面中选择文件'); return; }
             if (!downloadState.downloader) { $btn.prop('disabled', true).text('请先选择下载器'); return; }
             const protos = PROTOCOLS[downloadState.downloader];
@@ -1573,18 +1550,31 @@
                 base.renderDownloadPanel(base.panelFiles || [], base._activeAdapter);
                 if (!r.isConfirmed) return;
             }
-            if (proto.act === 'nav') await base._executeNav(valid, adapter, proto);
-            else if (proto.act === 'push') await base._executePush(valid, adapter);
-            else if (proto.act === 'copy') await base._executeCopy(valid, adapter);
+            const $panel = $('.listener-dl-execute').closest('.fl-dl-panel');
+            if ($panel[0]) $panel[0].__flBusy = true;
+            try {
+                if (proto.act === 'nav') await base._executeNav(valid, adapter, proto);
+                else if (proto.act === 'push') await base._executePush(valid, adapter);
+                else if (proto.act === 'copy') await base._executeCopy(valid, adapter);
+            } catch (e) {
+                if ($panel[0]) $panel[0].__flBusy = false;
+                const $b = $panel.find('.listener-dl-execute');
+                $b.text('').prop('disabled', true);
+                base._updateMainButton();
+            } finally {
+                if ($panel[0]) $panel[0].__flBusy = false;
+            }
         },
         async _executeNav(files, adapter, proto) {
             const $btn = $('.listener-dl-execute');
+            const $scope = $btn.closest('.fl-dl-panel');
+            const uiAlive = () => $scope[0] && $scope[0].isConnected;
             if (files.length > 5) base.panelNotice('共 ' + files.length + ' 个文件，逐个触发中…如遇拦截可改用推送/复制', 'info');
             $btn.text('正在逐个触发 ' + files.length + ' 个下载…').prop('disabled', true);
             let ok = 0, fail = 0;
             for (let i = 0; i < files.length; i++) {
                 const f = files[i];
-                const $st = $('.fl-dl-file-status[data-status-index="' + f._idx + '"]');
+                const $st = $scope.find('.fl-dl-file-status[data-status-index="' + f._idx + '"]');
                 if (base._isBigBaiduLink(f)) {
                     const bar = base._paintBar($st, '下载中');
                     bar.paint(0);
@@ -1616,7 +1606,7 @@
                 if (i < files.length - 1) await base.sleep(800);
             }
             $btn.text('下载完成：成功 ' + ok + '，失败 ' + fail);
-            setTimeout(() => base._updateMainButton(), 4000);
+            setTimeout(() => { if (uiAlive()) base._updateMainButton(); }, 4000);
         },
         // 进度画在「链接」格上：两个下载路径共用，别各写一份
         _paintBar($st, label) {
@@ -1780,12 +1770,14 @@
         },
         async _executePush(files, adapter) {
             const $btn = $('.listener-dl-execute');
+            const $scope = $btn.closest('.fl-dl-panel');
+            const alive = () => $scope[0] && $scope[0].isConnected;
             const pid = downloadState.protocol;
             if (pid === 'idm') {
                 $btn.text('正在推送 ' + files.length + ' 个任务至 IDM…').prop('disabled', true);
                 let ok = 0, fail = 0, rejected = '', stopped = false;
                 for (let f of files) {
-                    const $cell = $('.fl-dl-file-status[data-status-index="' + f._idx + '"]');
+                    const $cell = $scope.find('.fl-dl-file-status[data-status-index="' + f._idx + '"]');
                     let r;
                     try {
                         r = stopped ? { ok: false, kind: 'down' } : await base.sendLinkToIDM(f.dlink, f.filename, f.rawSize || 0, base._cdnHeaders(f.dlink));
@@ -1804,7 +1796,7 @@
                         : 'IDM 未响应，请检查 IDM 浏览器插件是否启用';
                     base.panelNotice(why, ok > 0 ? 'warning' : 'error');
                 } else if (ok > 0) base.panelNotice('已推送至 IDM', 'success');
-                setTimeout(() => base._updateMainButton(), 4000);
+                setTimeout(() => { if (alive()) base._updateMainButton(); }, 4000);
             } else if (pid === 'rpc') {
                 const d = base.getValue('setting_rpc_domain'), p = base.getValue('setting_rpc_port'), pa = base.getValue('setting_rpc_path');
                 if (!d || !p || !pa) { base.showRPCSetting(false); return; }
@@ -1812,8 +1804,8 @@
                 const dirErr = base.rpcDir(base.getValue('setting_rpc_dir')).err;
                 let ok = 0, fail = 0;
                 for (let f of files) {
-                    const $cell = $('.fl-dl-file-status[data-status-index="' + f._idx + '"]');
-                    base._lastNotice = '';   // 清掉上一条，免得把别人的提示当成本次失败原因
+                    const $cell = $scope.find('.fl-dl-file-status[data-status-index="' + f._idx + '"]');
+                    base._lastNotice = '';   // 避免串原因
                     const r = await adapter.sendLinkToRPC(f.filename, f.dlink);
                     if (r === 'success') { ok++; $cell.html(MARK_OK); }
                     else { fail++; $cell.html(MARK_NO); base._markFailWithReason($cell, base._lastNotice); }
@@ -1822,19 +1814,18 @@
                 const dirNote = dirErr ? '；' + dirErr : '';
                 if (fail > 0) base.panelNotice('部分文件推送失败，原因见各行说明' + dirNote, 'error');
                 else if (ok > 0) base.panelNotice('已推送 ' + ok + ' 个任务给 Aria2，进度请看下载器' + dirNote, dirErr ? undefined : 'success');
-                setTimeout(() => base._updateMainButton(), 4000);
+                setTimeout(() => { if (alive()) base._updateMainButton(); }, 4000);
             } else if (pid === 'bc-rpc') {
-                // 先探远程，通就静默推送，不通调本地 BC
-                // 探活上限 2.5s：点击的激活态只有 5s，卡住就把导航机会耗光
+                // 探活限 2s，保留激活窗口
+                $btn.text('正在推送 ' + files.length + ' 个任务至 BitComet…').prop('disabled', true);
                 const remote = await Promise.race([
                     base.testBitcometConnection(true),
-                    base.sleep(2500).then(() => false),
+                    base.sleep(2000).then(() => false),
                 ]);
-                if (!remote) { base._launchBC(files); return; }
-                $btn.text('正在推送 ' + files.length + ' 个任务至 BitComet…').prop('disabled', true);
+                if (!remote) { base._launchBC(files, adapter, $scope); return; }
                 let ok = 0, fail = 0;
                 for (let f of files) {
-                    const $cell = $('.fl-dl-file-status[data-status-index="' + f._idx + '"]');
+                    const $cell = $scope.find('.fl-dl-file-status[data-status-index="' + f._idx + '"]');
                     base._lastNotice = '';
                     const r = await base.sendLinkToBitcomet(f.filename, f.dlink, base._cdnHeaders(f.dlink));
                     if (r === 'success') { ok++; $cell.html(MARK_OK); }
@@ -1842,16 +1833,16 @@
                 }
                 $btn.text('推送完成：成功 ' + ok + '，失败 ' + fail);
                 if (ok > 0) base.panelNotice('已推送至 BitComet', 'success');
-                setTimeout(() => base._updateMainButton(), 4000);
+                setTimeout(() => { if (alive()) base._updateMainButton(); }, 4000);
             }
         },
         _markFailWithReason($cell, why) {
             const text = why || '推送失败（未返回原因）';
             $cell.siblings('.fl-dl-file-link').text(text).attr('title', text);
         },
-        _launchBC(files) {
-            const $btn = $('.listener-dl-execute');
-            const adapter = base._activeAdapter;
+        _launchBC(files, adapter, $scope) {
+            const $btn = $scope.find('.listener-dl-execute');
+            const alive = () => $scope[0] && $scope[0].isConnected;
             if (!adapter) return;
             let ok = 0, fail = 0, delay = 0;
             files.forEach((f, i) => {
@@ -1860,7 +1851,7 @@
                 try { b = adapter.convertLinkToBC(f.dlink, f.filename, panInfo.ua || navigator.userAgent); } catch (e) { b = ''; }
                 if (typeof b === 'object') b = b.link || '';
                 const url = decodeURIComponent(b || '');
-                const $cell = $('.fl-dl-file-status[data-status-index="' + idx + '"]');
+                const $cell = $scope.find('.fl-dl-file-status[data-status-index="' + idx + '"]');
                 if (!/^bc:\/\//i.test(url)) { fail++; $cell.html(MARK_NO); return; }
                 setTimeout(() => {
                     const a = document.createElement('a');
@@ -1876,10 +1867,11 @@
             });
             $btn.text('推送成功：成功 ' + ok + '，失败 ' + fail);
             if (fail > 0) base.panelNotice('调起失败 ' + fail + ' 个：bc:// 地址生成失败', 'error');
-            setTimeout(() => base._updateMainButton(), 4000);
+            setTimeout(() => { if (alive()) base._updateMainButton(); }, 4000);
         },
         async _executeCopy(files, adapter) {
             const $btn = $('.listener-dl-execute');
+            const $scope = $btn.closest('.fl-dl-panel');
             $btn.text('正在生成命令…').prop('disabled', true);
             const pid = downloadState.protocol;
             let parts = [];
@@ -1901,11 +1893,11 @@
                     cmd = f.dlink;   // XDown 等：复制原始直链
                 }
                 parts.push(cmd);
-                $('.fl-dl-file-status[data-status-index="' + f._idx + '"]').html(MARK_OK);
+                $scope.find('.fl-dl-file-status[data-status-index="' + f._idx + '"]').html(MARK_OK);
             }
             base.setClipboard(parts.join('\n'));
             $btn.text('复制完成：成功 ' + parts.length + '，失败 0');
-            setTimeout(() => base._updateMainButton(), 4000);
+            setTimeout(() => { if ($scope[0] && $scope[0].isConnected) base._updateMainButton(); }, 4000);
         },
 
 
@@ -2244,6 +2236,9 @@
             .ctfile-button:active { background: #003eb3; border-color: #003eb3; }
             .ctfile-button:focus-visible { outline: 2px solid #0958d9; outline-offset: 2px; }
             .ctfile-button svg { width: 18px; height: 18px; flex-shrink: 0; }
+            .guangya-button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 36px; padding: 0 15px; margin: 0; border: 1px solid transparent; border-radius: 8px; background: #ff6800; color: #fff; font-family: inherit; font-size: 14px; font-weight: 400; line-height: 1; white-space: nowrap; cursor: pointer; transition: background .2s ease, border-color .2s ease; }
+            .guangya-button:hover { background: #f06200; border-color: #f06200; }
+            .guangya-button:focus-visible { outline: 2px solid #ff6800; outline-offset: 2px; }
             .fl-button.fl-button-share { display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 36px; padding: 0 16px; margin: 0 8px 0 0; border: 1px solid var(--fl-bd, #09aaff); border-radius: 18px; background: var(--fl-bg, #f0faff); color: var(--fl-fg, #09aaff); font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1; text-decoration: none; white-space: nowrap; flex-shrink: 0; cursor: pointer; }
             .fl-button.fl-button-share:hover { background: var(--fl-bg-h, #e1f4ff); }
             .fl-button.fl-button-share:focus-visible { outline: 2px solid var(--fl-bd, #09aaff); outline-offset: 2px; }
@@ -2299,6 +2294,7 @@
             .fl-color-box:hover { border-color: ${color}; }
             .fl-color-box.checked { border: 3px dashed #303133 !important }
             .fl-color-box:focus-visible { outline: 2px solid ${color}; outline-offset: 2px; }
+            .swal2-close { color: #8b8e93; }
             /* swal2 关闭按钮焦点轮廓：Tab 导航或弹窗打开时自动聚焦都会触发 */
             .swal2-close:focus, .swal2-close:focus-visible { outline: 0 !important; box-shadow: none !important; }
             .swal2-container { z-index: 200000 !important; }
@@ -2458,6 +2454,20 @@
             curl: {0: "cURL 下载", 1: ''},
             bc: {0: "BC 下载", 1: ''},
         },
+        guangya: {
+            pcs: {
+                "0": "https://api.guangyapan.com/userres/v1/get_res_download_url",
+                "1": "https://api.guangyapan.com/userres/v1/file/rename",
+                "2": "https://api.guangyapan.com/userres/v1/file/get_file_detail",
+                "3": "https://api.guangyapan.com/userres/v1/file/get_vod_download_url",
+            },
+            btn: {"home": ""},
+            api: {0: "API 下载", 1: ''},
+            aria: {0: "Aria 下载", 1: ''},
+            rpc: {0: "RPC 下载", 1: ''},
+            curl: {0: "cURL 下载", 1: ''},
+            bc: {0: "BC 下载", 1: ''},
+        },
     };
 
     // L1 适配层：各网盘适配器，禁止互相引用
@@ -2521,9 +2531,7 @@
         addPageListener() {
             doc.on('click', '.fl-button', async (e) => {
                 if ($(e.target).closest('.g-button-menu, .menu').length) return;
-                // 不走 didOpen 调 showLoading：它包在 setTimeout 里，面板已在 DOM
-                Swal.fire({ title: '获取下载链接', html: '<div class="fl-fetch-progress">正在获取…</div>', allowOutsideClick: false, showConfirmButton: false });
-                Swal.showLoading();
+                base.loading();
                 if (pageNum === 'share') this.setBDUSS();
                 try { await this.getPCSLink(); } catch (err) { Swal.close(); base.renderErrorPanel('获取下载链接失败：' + (err && err.message || '未知错误'), this); } finally { if (document.querySelector('.swal2-popup.swal2-loading')) Swal.close(); }
             });
@@ -3053,7 +3061,7 @@
         addPageListener() {
             doc.on('click', '.fl-button', async (e) => {
                 if ($(e.target).closest('.g-button-menu, .menu').length) return;
-                Swal.showLoading();
+                base.loading();
                 try { await this.getPCSLink(); } catch (err) { Swal.close(); base.renderErrorPanel('获取下载链接失败：' + (err && err.message || '未知错误'), this); } finally { if (document.querySelector('.swal2-popup.swal2-loading')) Swal.close(); }
             });
         },
@@ -3272,7 +3280,7 @@
         addPageListener() {
             doc.on('click', '.fl-button', async (e) => {
                 if ($(e.target).closest('.g-button-menu, .menu').length) return;
-                Swal.showLoading();
+                base.loading();
                 try { await this.getPCSLink(); } catch (err) { Swal.close(); base.renderErrorPanel('获取下载链接失败：' + (err && err.message || '未知错误'), this); } finally { if (document.querySelector('.swal2-popup.swal2-loading')) Swal.close(); }
             });
         },
@@ -3475,7 +3483,7 @@
         addPageListener() {
             doc.on('click', '.fl-button', async (e) => {
                 if ($(e.target).closest('.g-button-menu, .menu').length) return;
-                Swal.showLoading();
+                base.loading();
                 try { await this.getPCSLink(); } catch (err) { Swal.close(); base.renderErrorPanel('获取下载链接失败：' + (err && err.message || '未知错误'), this); } finally { if (document.querySelector('.swal2-popup.swal2-loading')) Swal.close(); }
             });
         },
@@ -3794,7 +3802,7 @@
             this._listenerBound = true;
             doc.on('click', '.fl-button', async (e) => {
                 if ($(e.target).closest('.g-button-menu, .menu').length) return;
-                Swal.showLoading();
+                base.loading();
                 try { await this.getPCSLink(); } catch (err) { Swal.close(); base.renderErrorPanel('获取下载链接失败：' + (err && err.message || '未知错误'), this); } finally { if (document.querySelector('.swal2-popup.swal2-loading')) Swal.close(); }
             });
         },
@@ -3973,7 +3981,7 @@
         addPageListener() {
             doc.on('click', '.fl-button', async (e) => {
                 if ($(e.target).closest('.g-button-menu, .menu').length) return;
-                Swal.showLoading();
+                base.loading();
                 try { await this.getPCSLink(); } catch (err) { Swal.close(); base.renderErrorPanel('获取下载链接失败：' + (err && err.message || '未知错误'), this); } finally { if (document.querySelector('.swal2-popup.swal2-loading')) Swal.close(); }
             });
         },
@@ -4231,7 +4239,7 @@
         addPageListener() {
             doc.on('click', '.fl-button', async (e) => {
                 if ($(e.target).closest('.g-button-menu, .menu').length) return;
-                Swal.showLoading();
+                base.loading();
                 try { await this.getPCSLink(); } catch (err) { Swal.close(); base.renderErrorPanel('获取下载链接失败：' + (err && err.message || '未知错误'), this); } finally { if (document.querySelector('.swal2-popup.swal2-loading')) Swal.close(); }
             });
         },
@@ -4255,7 +4263,7 @@
         _uploadBtn() {
             let $hit = $('button, a, [role="button"], [class*=btn]').filter(function () {
                 if (this.hidden || /none/i.test(String(this.style && this.style.display))) return false;
-                if ($(this).closest('[hidden], [aria-hidden="true"]').length) return false;
+                if ($(this).closest('[hidden], [aria-hidden="true"]:not(body > *)').length) return false;
                 if ($(this).find('button, a, [role="button"]').length) return false;
                 return /^(上传|上传文件|Upload)$/i.test($(this).text().replace(/\s+/g, ''));
             }).first();
@@ -4295,6 +4303,7 @@
         },
         _watchHash() {
             window.addEventListener('hashchange', () => {
+                driveTrace.body = '';
                 pageNum = this.detectPage();
                 if (pageNum === 'drive') {
                     if (!$('.ctfile-button.fl-button').length) this._mountDriveBtn();
@@ -4422,11 +4431,10 @@
             }
             let hit = items.filter(it => {
                 let n = this._name(it);
-                return n && picked.some(t => t.indexOf(n) !== -1);
+                return n && picked.indexOf(n) !== -1;
             });
-            // 页面上勾了但名字对不上时保留整页，别让面板变空
             if (hit.length) items = hit;
-            else console.warn('[FerryLink] ctfile 勾选没对上文件名：', picked.slice(0, 3), items.map(it => this._name(it)).slice(0, 3));
+            else if (items.length) return base.renderErrorPanel('勾选的文件不在本页，或全是文件夹', this, '确认');
             if (!items.length) return base.renderErrorPanel('当前目录没有可取的文件，请先进入子文件夹', this);
             if (items.length >= 100) return base.renderErrorPanel('当前目录文件过多，请进入子文件夹后再试', this);
             let ids = items.map(it => this._fid(it));
@@ -4527,7 +4535,7 @@
             let root = await this._driveRoot(space);
             if (!root) console.warn('[FerryLink] ctfile 换不到根目录 id，退回 0：', space);
             let ws = space.id || space.workspace_id || space.space_id;
-            let folders = root ? [root] : [this._driveFolder(), 'd0', null];
+            let folders = [this._driveFolder()].filter(f => f !== '0').concat(root ? [root] : ['d0', null]);
             let plan = [this._driveReplay(root)];
             folders.forEach(f => {
                 plan.push({ orderby: 'new', folder_id: f });
@@ -4594,6 +4602,8 @@
                 if (t && names.indexOf(t) === -1) names.push(t);
             };
             $('input[type=checkbox], input[type=radio]').filter(function () { return this.checked; }).each(function () {
+                let n = $(this).attr('aria-label');
+                if (n) { if (names.indexOf(n) === -1) names.push(n); return; }
                 let row = $(this).closest('tr, li, [role=row], [class*=row], [class*=item], [class*=card]');
                 if (row.length) push(row[0]);
             });
@@ -4756,6 +4766,236 @@
             this._watchHash();
         }
     };
+    let guangya = {
+        site: 'guangya',
+        // 登录态键名随机化，按值检索 access_token
+        _token() {
+            let token = '';
+            try {
+                for (let i = 0; i < localStorage.length; i++) {
+                    let raw = localStorage.getItem(localStorage.key(i));
+                    if (!raw || raw.charAt(0) !== '{') continue;
+                    let val;
+                    try { val = JSON.parse(raw); } catch (e) { continue; }
+                    if (val && typeof val.access_token === 'string' && val.access_token) token = val.access_token;
+                }
+            } catch (e) { /* storage unavailable */ }
+            return token;
+        },
+        // 选中项仅存于虚拟列表 props
+        _table() {
+            let anchors = [
+                document.querySelector('.swangpan-file-list__root[data-ui="file-list"]'),
+                document.querySelector('.swangpan-file-list-table__row'),
+            ];
+            for (let el of anchors) {
+                if (!el) continue;
+                let key = Object.keys(el).find(k => k.indexOf('__reactFiber$') === 0 || k.indexOf('__reactInternalInstance$') === 0);
+                let node = key ? el[key] : null;
+                for (let i = 0; node && i < 20; i++) {
+                    let props = node.memoizedProps;
+                    if (props && Array.isArray(props.selectedItems) && Array.isArray(props.dataSource)) return props;
+                    node = node.return;
+                }
+            }
+            return null;
+        },
+        getSelectedList() {
+            try {
+                let table = this._table();
+                if (!table) return [];
+                let ids = table.selectedItems.map(String);
+                // 最近页以 collectionId 为键，需展开 actionDetails
+                let recent = /^#\/home\/recent(\/|$)/.test(location.hash), key = recent ? 'collectionId' : 'fileId';
+                let rows = table.dataSource.filter(f => ids.indexOf(String(f[key])) !== -1);
+                return recent ? rows.reduce((a, r) => a.concat(r.actionDetails || [r]), []) : rows;
+            } catch (e) { return []; }
+        },
+        isOnlyFolder() {
+            return selectedFiles.length > 0 && selectedFiles.every(f => f.resType === 2);
+        },
+        _headers(token) {
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token,
+            };
+        },
+        // 失败返回 false，不抛出异常
+        async _renameFile(fileId, newName, token) {
+            try {
+                let res = await base.post(panInfo.pcs['1'], { fileId: fileId, newName: newName }, this._headers(token));
+                if (!res) return false;
+                return res.code === 0 || res.msg === 'success';
+            } catch (e) {
+                return false;
+            }
+        },
+        // 视频接口仅校验扩展名，大文件临时改 .mp4 取链
+        async _bigFileUrl(item, token) {
+            let name = item.fileName || '';
+            let renamed = false;
+            try {
+                if (!/\.mp4$/i.test(name)) {
+                    if (!name) return '';
+                    // 响应可能丢失，按已改名处理
+                    renamed = true;
+                    if (!(await this._renameFile(item.fileId, name + '.mp4', token))) return '';
+                }
+                let detail = await base.post(panInfo.pcs['2'], { fileId: item.fileId }, this._headers(token));
+                let gcid = detail && detail.data && detail.data.fileInfo ? detail.data.fileInfo.gcid : '';
+                if (!gcid) return '';
+                let vod = await base.post(panInfo.pcs['3'], { fileId: item.fileId, gcid: gcid }, this._headers(token));
+                if (vod && vod.data && vod.data.signedURL) return vod.data.signedURL;
+                return '';
+            } catch (e) {
+                return '';
+            } finally {
+                // 还原原名，失败重试一次
+                if (renamed) {
+                    let back = await this._renameFile(item.fileId, name, token);
+                    if (!back) back = await this._renameFile(item.fileId, name, token);
+                    if (!back) base.panelNotice('文件名恢复失败，请手动改回：' + name, 'error');
+                }
+            }
+        },
+        async getFileUrlByOnce(item, index, token) {
+            try {
+                if (+item.fileSize > 10 * 1024 * 1024) {
+                    let big = await this._bigFileUrl(item, token);
+                    if (big && /^https?:\/\//.test(big)) return { index, downloadUrl: big };
+                }
+                let res = await base.post(panInfo.pcs[0], { fileId: item.fileId }, this._headers(token));
+                if (res && res.data && res.data.signedURL) return { index, downloadUrl: res.data.signedURL };
+                return { index, downloadUrl: (res && res.msg) || '获取下载地址失败，请刷新重试' };
+            } catch (e) {
+                return { index, downloadUrl: '获取下载地址失败：' + (e && e.message || '网络错误') };
+            }
+        },
+        async getPCSLink() {
+            selectedFiles = this.getSelectedList();
+            if (selectedFiles.length === 0) {
+                Swal.close(); return base.renderDownloadPanel([], this);
+            }
+            if (this.isOnlyFolder()) {
+                Swal.close(); return message.error('提示：勾选的全是文件夹，请进入文件夹后选择文件！');
+            }
+            // 以 resType 判定文件夹
+            selectedFiles = selectedFiles.filter(f => !(f && f.resType === 2));
+            let token = this._token();
+            if (!token) return message.error('提示：登录凭证获取失败，请先登录后刷新页面！');
+            // 大文件串行，避免并发改名
+            const BATCH = 15, BIG_LIMIT = 10 * 1024 * 1024;
+            let smallIdx = [], bigIdx = [];
+            selectedFiles.forEach((f, i) => { (+f.fileSize > BIG_LIMIT ? bigIdx : smallIdx).push(i); });
+            for (let k = 0; k < smallIdx.length; k += BATCH) {
+                let idxs = smallIdx.slice(k, k + BATCH);
+                let got = await Promise.all(idxs.map((i) => this.getFileUrlByOnce(selectedFiles[i], i, token)));
+                got.forEach(val => { selectedFiles[val.index].downloadUrl = val.downloadUrl; });
+                if (k + BATCH < smallIdx.length) await base.sleep(1000);
+            }
+            for (let n = 0; n < bigIdx.length; n++) {
+                let i = bigIdx[n];
+                let val = await this.getFileUrlByOnce(selectedFiles[i], i, token);
+                selectedFiles[i].downloadUrl = val.downloadUrl;
+                if (n + 1 < bigIdx.length) await base.sleep(300);
+            }
+            base.renderDownloadPanel(this.normalizeList(selectedFiles), this);
+        },
+        normalizeList(list) {
+            return list.map(v => ({
+                filename: v.fileName || '',
+                sizeStr: base.sizeFormat(v.fileSize),
+                rawSize: +v.fileSize || 0,
+                dlink: v.downloadUrl || '',
+                isFolder: v.resType === 2,
+                raw: v,
+            }));
+        },
+        convertLinkToAria(link, filename, ua) {
+            filename = base.fixFilename(filename);
+            return encodeURIComponent(`aria2c "${link}" --out "${filename}" -x 16 -s 16 -k 1M`);
+        },
+        convertLinkToBC(link, filename, ua) {
+            let bc = `AA/${encodeURIComponent(filename)}/?url=${encodeURIComponent(link)}ZZ`;
+            return encodeURIComponent(`bc://http/${base.e(bc)}`);
+        },
+        convertLinkToCurl(link, filename, ua) {
+            let terminal = base.settingChoice('setting_terminal_type');
+            filename = base.fixFilename(filename);
+            return encodeURIComponent(`${terminal !== 'wp' ? 'curl' : 'curl.exe'} -L -C - "${link}" -o "${filename}"`);
+        },
+        async sendLinkToRPC(filename, link) {
+            let rpc = base._rpcConfig();
+            if (!rpc) return 'fail';
+            let url = rpc.url;
+            let rpcData = {
+                id: new Date().getTime(),
+                jsonrpc: '2.0',
+                method: 'aria2.addUri',
+                params: [`token:${rpc.token}`, [link], {
+                    dir: rpc.dir,
+                    out: base.safeRpcFilename(filename),
+                    header: []
+                }]
+            };
+            try {
+                let res = await base.post(url, rpcData, {}, '');
+                if (res.result) return 'success';
+                base.panelNotice('Aria2 拒绝请求：' + ((res.error && res.error.message) || '未知错误（请检查 RPC 密钥与保存路径）'));
+                return 'fail';
+            } catch (e) {
+                base.panelNotice('无法连接 RPC（' + rpc.domain + ':' + rpc.port + '）' + (e && e.message ? '：' + e.message : '') + '，请确认下载器已启动且 RPC 服务已开启');
+                return 'fail';
+            }
+        },
+        addPageListener() {
+            doc.on('click', '.fl-button', async (e) => {
+                if ($(e.target).closest('.ant-dropdown, .ant-dropdown-menu').length) return;
+                base.loading();
+                try { await this.getPCSLink(); } catch (err) { Swal.close(); base.renderErrorPanel('获取下载链接失败：' + (err && err.message || '未知错误'), this); } finally { if (document.querySelector('.swal2-popup.swal2-loading')) Swal.close(); }
+            });
+        },
+        addButton() {
+            let $button = $(
+                '<button type="button" class="ant-btn guangya-button fl-button">' +
+                '<span class="ant-btn-icon"><span role="img" aria-label="download" class="swangpan-icon swangpan-icon-download" style="display:inline-flex;line-height:0">' +
+                '<svg width="1em" height="1em" fill="none" viewBox="0 0 18 18"><path fill="currentColor" d="M13.134 4.25a4.25 4.25 0 0 1 4.25 4.25V12a4.75 4.75 0 0 1-4.75 4.75h-7A4.75 4.75 0 0 1 .884 12V8.5a4.25 4.25 0 0 1 4.25-4.25.75.75 0 0 1 0 1.5 2.75 2.75 0 0 0-2.75 2.75V12a3.25 3.25 0 0 0 3.25 3.25h7a3.25 3.25 0 0 0 3.25-3.25V8.5a2.75 2.75 0 0 0-2.75-2.75.75.75 0 0 1 0-1.5M9 1.25a.75.75 0 0 1 .75.75v9.19l1.72-1.72a.75.75 0 1 1 1.06 1.06l-3 3a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 1 1 1.06-1.06l1.72 1.72V2A.75.75 0 0 1 9 1.25"/></svg>' +
+                '</span></span><span>下载助手</span></button>'
+            );
+            base.mountWithRetry(() => {
+                pageNum = this.detectPage();
+                if (pageNum !== 'home') return false;
+                let anchor = null;
+                let btns = document.querySelectorAll('button.ant-btn');
+                for (let i = 0; i < btns.length; i++) {
+                    if ((btns[i].innerText || '').replace(/\s+/g, '') === '上传') { anchor = btns[i]; break; }
+                }
+                if (!anchor) return false;
+                $(anchor).before($button);
+                // 分类页容器无 gap，补外边距
+                let style = getComputedStyle(anchor.parentElement);
+                let hasGap = style.display === 'flex' && parseFloat(style.gap) > 0;
+                $button.css('margin-right', hasGap ? '0' : '16px');
+                return true;
+            }, () => this.detectPage() === 'home');
+            this.addPageListener();
+        },
+        detectPage() {
+            if (!location.hash) return 'home';
+            if (/^#\/home\/(all|video|img|audio|doc|installer|search|recent)(\/|$)/.test(location.hash)) return 'home';
+            return '';
+        },
+        async initFerryLink() {
+            base.initDefaultConfig();
+            base.addFerryLinkStyle();
+            pageNum = this.detectPage();
+            panInfo = LOCAL_CONFIG.guangya;
+            Object.freeze && Object.freeze(panInfo);
+            this.addButton();
+            base.createTip();
+            base.registerMenuCommand();
+        }
+    };
     let main = {
         init() {
             base.migrate();
@@ -4782,6 +5022,9 @@
             }
             if (/(^|\.)ctfile\.(com|net|cn)$|(^|\.)545c\.com$/.test(location.host)) {
                 ctfile.initFerryLink();
+            }
+            if (/^www\.guangyapan\.com$/.test(location.host)) {
+                guangya.initFerryLink();
             }
         }
     };
