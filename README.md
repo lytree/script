@@ -222,6 +222,32 @@ winget configure -f .\install-wsl-kali\configurations\irfanview.winget --accept-
 
 📖 详见 **[`install-wsl-kali/windows/README.md`](install-wsl-kali/windows/README.md)** —— 含完整脚本清单、参数说明、本机现状与踩坑记录。
 
+## Telegram 工具（src/tdl/）
+
+基于 TDLib 的 Telegram 命令行工具，覆盖聊天/成员浏览、消息删除、上传、转发、媒体索引与下载。
+
+```powershell
+. .\run.ps1
+run tdlchat list --limit 50                          # 列出最近聊天
+run tdlmedia index --chat @somechannel               # 建立媒体索引
+run tdlmedia download --index data/tdl/media-index/0.json
+run tdlforward topics --source https://t.me/xxx --target https://t.me/+yyy --dry-run
+run tdlbotmediabystart --chat @haoren004_bot --dry-run
+```
+
+运行前需在 User 级环境变量里配置 `tdl_api_id` / `tdl_api_hash`（见文档）；首次运行按提示登录一次，登录态保存在 `~/.tdl`。
+
+| 入口 | 子命令 | 说明 |
+| --- | --- | --- |
+| [`TdlChat.cs`](src/tdl/TdlChat.cs) | `list` / `users` | 列出聊天 / 导出成员 |
+| [`TdlDelete.cs`](src/tdl/TdlDelete.cs) | `clear` / `range` | 按内容清理 / 按消息 ID 区间删除 |
+| [`TdlUpload.cs`](src/tdl/TdlUpload.cs) | `files` / `folder` | 上传文件或目录 / 按子文件夹分组上传 |
+| [`TdlForward.cs`](src/tdl/TdlForward.cs) | `deep` / `topics` / `json` | 深拷贝转发 / 论坛逐话题 / 按标签 JSON |
+| [`TdlMedia.cs`](src/tdl/TdlMedia.cs) | `index` / `download` / `split` / `group` / `find-start` | 媒体索引、下载、按 `/start` 切分、本地分组 |
+| [`TdlBotMediaByStart.cs`](src/tdl/TdlBotMediaByStart.cs) | — | 一步拉取并分组，支持常驻 HTTP API |
+
+📖 详见 **[`src/tdl/README.md`](src/tdl/README.md)** —— 环境变量、完整选项表、HTTP 接口、数据目录与常见问题。
+
 ## Office 文档脚本（src/office/）
 
 用 [OfficeIMO](https://github.com/EvotecIT/OfficeIMO) 在命令行里生成 / 读取 Word、Excel、PowerPoint，**不需要装 Office、不走 COM**。
