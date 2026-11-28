@@ -45,7 +45,18 @@ script/
 │   └── README.md          #   详细的移植说明与性能数据，改动前先读
 │
 ├── src/                   # 按功能分目录的散装脚本
-│   ├── tdl/               #   TDLib Telegram 工具（20+ 文件，#:include 复用 TdlEnv/TdlUpdateHandler）
+│   ├── tdl/               #   TDLib Telegram 工具（入口脚本 + Modules/ 共享模块）
+│   │   ├── Modules/       #     共享代码：TdlJsonRuntime/TdlJsonEventLoop（JSON 接口）
+│   │   │                  #     Media/ 下为 TdlMedia 的 5 条子命令实现
+│   │   │                  #     BotMedia/ 下为 TdlBotMediaByStart 的模型/流水线/HTTP 服务
+│   │   │                  #     及 TdlChat/TdlDelete/TdlUpload/TdlForward 多子命令实现
+│   │   ├── TdlChat.cs     #     子命令 list / users（原 TdlChatList + TdlChatUsers）
+│   │   ├── TdlDelete.cs   #     子命令 clear / range（原 TdlClearmMessage + TdlDeleteByMessageIdRange）
+│   │   ├── TdlUpload.cs   #     子命令 files / folder（原 TdlUpload + TdlUploadByFolder）
+│   │   ├── TdlForward.cs  #     子命令 deep / topics / json（原 TdlForward + ForwardForumTopics + ForwardJson）
+│   │   ├── TdlMedia.cs    #     子命令 index / download / split / group / find-start
+│   │   ├── TdlBotMediaByStart.cs  # 单文件入口（274 行），实现见 Modules/BotMedia/
+│   │   └── ...            #     其余单文件工具，通过 #:include 复用 TdlEnv/TdlUpdateHandler
 │   ├── search/btsou.cs    #   BTSOU_Plus 磁链搜索
 │   ├── data/              #   Excel 导入、去重、innodb 分页
 │   ├── files/             #   批量重命名 / 移动 / 图片修复
@@ -154,6 +165,7 @@ root.Parse(args).Invoke();
 | 字节 / 时间 / 图片 / JSON / 绘图 | `src/Helper/` —— 直接 `#:include ../Helper/*.cs` |
 | 路径补齐类扩展 | `src/data/` —— `#:include ../Data/*.cs`（注意大小写，Linux 区分） |
 | TDLib 会话、NDJSON 接收、下载进度 | `src/tdl/TdlEnv.cs`、`TdlUpdateHandler.cs`、`TdlDownloadTracker.cs` |
+| TDLib JSON 接口（TdJsonClient）运行时 | `src/tdl/Modules/TdlJsonRuntime.cs` + `TdlJsonEventLoop.cs`（`using static TdlJsonRuntime;` 直接调用） |
 | Office 文档生成 / 读取（docx/xlsx/pptx） | `src/office/` —— OfficeIMO 3.6.x，`word.cs` / `excel.cs` / `ppt.cs` / `read.cs`，共用 `Modules/DemoData.cs` |
 | 命令行参数定义 | 参考 `chunsou/Modules/CliOptions.cs`（System.CommandLine 集中声明模式） |
 | 终端表格 / 进度条 | `Spectre.Console`（`Table`、`Progress`、`FigletText`） |
