@@ -77,6 +77,8 @@ public static class BotMediaPipeline
         if (!m.Success) return null;
         var name = m.Groups["name"].Value;
         if (name.StartsWith("+") || name.Equals("joinchat", StringComparison.OrdinalIgnoreCase)) return null;
+        // t.me/c/<id>/<msg> (私聊/私有超级群) 与 t.me/s/<name> (预览页) 不是用户名, 交给 getMessageLinkInfo 解析
+        if (name.Equals("c", StringComparison.OrdinalIgnoreCase) || name.Equals("s", StringComparison.OrdinalIgnoreCase)) return null;
         return name;
     }
 
@@ -318,9 +320,11 @@ public static class BotMediaPipeline
     // 分段
     // ─────────────────────────────────────────────────────────────
 
-    public static List<Segment> BuildSegments(List<MessageInfo> messages, List<MessageInfo> starts, HashSet<string>? typeFilter)
+    /// <param name="anchorKind">"start" = 按我方 /start 切段; 其它值 = 按任意文本锚点切段 (目录名取锚点文本)。</param>
+    public static List<Segment> BuildSegments(List<MessageInfo> messages, List<MessageInfo> starts, HashSet<string>? typeFilter, string anchorKind = "start")
     {
         var segs = new List<Segment>();
+        var textAnchor = !string.Equals(anchorKind, "start", StringComparison.OrdinalIgnoreCase);
 
         for (int i = 0; i < starts.Count; i++)
         {
@@ -339,12 +343,13 @@ public static class BotMediaPipeline
                 StartDate = from,
                 EndDate = to,
                 StartMessageId = starts[i].Id,
-                StartArgs = ExtractStartArgs(starts[i].Text),
+                StartArgs = textAnchor ? TrimForDisplay(starts[i].Text, 60) : ExtractStartArgs(starts[i].Text),
+                Label = textAnchor ? AnchorLabel(starts[i].Text) : null,
                 Items = items,
             });
         }
 
-        // 第一个 /start 之前的媒体
+        // 第一个 /start (或第一个文本锚点) 之前的媒体
         if (starts.Count > 0 && starts[0].Date > DateTime.MinValue)
         {
             var before = messages
@@ -353,7 +358,7 @@ public static class BotMediaPipeline
                 .ToList();
             if (before.Count > 0)
             {
-                LogWarn($"第一个 /start 之前还有 {before.Count} 条媒体, 归为 pre_start 段");
+                LogWarn($"第一个锚点之前还有 {before.Count} 条媒体, 归为 pre_start 段");
                 segs.Insert(0, new Segment
                 {
                     Index = 0,
@@ -379,10 +384,32 @@ public static class BotMediaPipeline
         return t;
     }
 
-    public static void PrintPreview(string chatTitle, long chatId, List<Segment> segments)
+    /// <summary>把锚点文本压成安全的目录名片段 (单行, 去掉尾随链接, 去非法字符, 限长)。</summary>
+    public static string AnchorLabel(string text)
     {
+        var t = (text ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim();
+        // 锚点常写成「拿资源https://t.me/...」, 链接部分不进目录名
+        var http = t.IndexOf("http", StringComparison.OrdinalIgnoreCase);
+        if (http > 0) t = t[..http];
+        foreach (var ch in Path.GetInvalidFileNameChars()) t = t.Replace(ch, ' ');
+        t = string.Join(" ", t.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        if (t.Length > 20) t = t[..20].TrimEnd();
+        return string.IsNullOrEmpty(t) ? "anchor" : t;
+    }
+
+    /// <summary>单行化并截断, 用于表格/元数据展示。</summary>
+    public static string TrimForDisplay(string text, int max)
+    {
+        var t = (text ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim();
+        if (t.Length <= max) return t;
+        return t[..max].TrimEnd() + "…";
+    }
+
+    public static void PrintPreview(string chatTitle, long chatId, List<Segment> segments, string? titleSuffix = null)
+    {
+        var title = titleSuffix ?? "按 /start 分组预览";
         var table = new Table().Border(TableBorder.Rounded)
-            .Title($"[bold cyan]{chatTitle.EscapeMarkup()}[/] 按 /start 分组预览")
+            .Title($"[bold cyan]{chatTitle.EscapeMarkup()}[/] {title.EscapeMarkup()}")
             .AddColumn(new TableColumn("[bold]#[/]").RightAligned())
             .AddColumn(new TableColumn("[bold]目录[/]"))
             .AddColumn(new TableColumn("[bold]起始时间[/]"))
@@ -415,12 +442,15 @@ public static class BotMediaPipeline
         var nonEmpty = segments.Count(s => s.Items.Count > 0);
         if (nonEmpty > 40) AnsiConsole.MarkupLine($"[grey]... 省略其余 {nonEmpty - 40} 个非空段[/]");
         if (segments.Count(s => s.Items.Count == 0) > 0)
-            AnsiConsole.MarkupLine($"[grey]另有 {segments.Count(s => s.Items.Count == 0)} 个空段 (该次 /start 后没有媒体)[/]");
+            AnsiConsole.MarkupLine($"[grey]另有 {segments.Count(s => s.Items.Count == 0)} 个空段 (该锚点后没有媒体)[/]");
     }
 
     public static string DirName(Segment s)
     {
         var label = s.Label ?? $"start_{s.StartDate:yyyyMMdd_HHmmss}";
+        // 文本锚点目录名统一带上锚点时间, 便于按时间排序辨认
+        if (s.Label != null && s.StartDate > DateTime.MinValue && s.Label != "pre_start")
+            label += $"_{s.StartDate:yyyyMMdd_HHmm}";
         return $"{s.Index:D4}_{label}";
     }
 
@@ -728,7 +758,7 @@ public static class BotMediaPipeline
 
     public static void PrintUsage(RootCommand cmd)
     {
-        Console.WriteLine("下载 bot / 聊天的全部媒体, 并按 /start 命令分组到独立目录");
+        Console.WriteLine("下载 bot / 聊天的全部媒体, 并按 /start 命令或 --split-text 指定的文本消息分组到独立目录");
         Console.WriteLine();
         Console.WriteLine("用法:");
         Console.WriteLine("  dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat <@username|t.me链接|ChatId> [选项]");
@@ -737,6 +767,7 @@ public static class BotMediaPipeline
         Console.WriteLine("示例:");
         Console.WriteLine("  dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat @haoren004_bot --dry-run");
         Console.WriteLine("  dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat https://t.me/haoren004_bot --concurrency 6");
+        Console.WriteLine("  dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat https://t.me/c/123/551 --split-text 拿资源 --dry-run");
         Console.WriteLine("  dotnet run src/tdl/TdlBotMediaByStart.cs -- --serve --port 8788");
         Console.WriteLine("  curl -X POST http://127.0.0.1:8788/jobs -d \"{\\\"chat\\\":\\\"@haoren004_bot\\\"}\"");
         Console.WriteLine();

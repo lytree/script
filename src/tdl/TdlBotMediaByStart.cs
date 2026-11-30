@@ -14,21 +14,23 @@
 #:include Modules/BotMedia/BotMediaHttpServer.cs
 
 // ============================================================================
-// TdlBotMediaByStart.cs — 下载指定 bot / 聊天的全部媒体, 并按 /start 命令分组落盘
+// TdlBotMediaByStart.cs — 下载指定 bot / 聊天的全部媒体, 并按 /start 命令 (或指定文本) 分组落盘
 //
 // 一次性完成三件事 (不需要 TdlMediaIndex + TdlMediaDownloader + TdlSessionGroup 三连):
 //   1. 拉取聊天全部历史消息 (getChatHistory, 走服务端, 不依赖本地消息库)
-//   2. 以「我方发出的 /start」为切分点, 把消息流切成语义会话段
+//   2. 以「我方发出的 /start」为切分点, 或用 --split-text 指定任意文本消息作切分点, 把消息流切成语义会话段
 //   3. 按段下载媒体, 直接写入 <out>/0001_start_20261125_215500/ 之类的目录
 //
 // 用法:
 //   dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat @haoren004_bot --dry-run
 //   dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat @haoren004_bot
+//   dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat https://t.me/c/123456/551 --split-text 拿资源
 //
 // 示例:
 //   dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat https://t.me/haoren004_bot --concurrency 6
 //   dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat @haoren004_bot --types Photo,Video
 //   dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat @haoren004_bot --no-proxy
+//   dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat https://t.me/c/123456/551 --split-text 拿资源 --from-message 551 --dry-run
 //
 // 运行时 HTTP API (多进程共享同一个 TDLib 会话, 避免多个进程抢 ~/.tdl/db):
 //   dotnet run src/tdl/TdlBotMediaByStart.cs -- --serve --port 8788 [--max-jobs 1]
@@ -75,8 +77,11 @@ async Task Main(string[] args)
     var optNoProxy = new Option<bool>("--no-proxy") { Description = "不使用代理, 直连 Telegram" };
     var optProxy = new Option<string?>("--proxy") { Description = "代理 host:port (默认取 env tdl_proxy, 否则 127.0.0.1:7897)" };
     var optNoMeta = new Option<bool>("--no-meta") { Description = "不写 _meta.json / _summary.json" };
+    var optSplitText = new Option<string[]>("--split-text") { Description = "以包含/匹配该文本的消息为分割点 (可重复指定; 不填则按我方 /start)" };
+    var optSplitMode = new Option<string>("--split-mode") { DefaultValueFactory = _ => "start", Description = "--split-text 的匹配方式: start(前缀, 默认) / contains(包含) / regex(正则)" };
+    var optFromMessage = new Option<string?>("--from-message") { Description = "只处理该消息及其之后的内容: 消息 ID 或 t.me 消息链接" };
 
-    var root = new RootCommand("下载 bot/聊天的全部媒体, 并按 /start 命令分组到独立目录");
+    var root = new RootCommand("下载 bot/聊天的全部媒体, 并按 /start 命令 (或指定文本) 分组到独立目录");
     root.Options.Add(optChat);
     root.Options.Add(optServe);
     root.Options.Add(optPort);
@@ -92,6 +97,9 @@ async Task Main(string[] args)
     root.Options.Add(optNoProxy);
     root.Options.Add(optProxy);
     root.Options.Add(optNoMeta);
+    root.Options.Add(optSplitText);
+    root.Options.Add(optSplitMode);
+    root.Options.Add(optFromMessage);
 
     if (args.Length == 0 || args.Any(a => a is "-h" or "--help" or "-?" or "/?" or "help"))
     {
@@ -123,6 +131,12 @@ async Task Main(string[] args)
     var noProxy = p.GetValue(optNoProxy);
     var proxyArg = p.GetValue(optProxy);
     var noMeta = p.GetValue(optNoMeta);
+    var splitTexts = (p.GetValue(optSplitText) ?? [])
+        .Where(s => !string.IsNullOrWhiteSpace(s))
+        .Select(s => s.Trim())
+        .ToArray();
+    var splitMode = (p.GetValue(optSplitMode) ?? "start").Trim().ToLowerInvariant();
+    var fromMessageArg = p.GetValue(optFromMessage);
 
     if (!serve && string.IsNullOrWhiteSpace(chatArg))
     {
@@ -184,9 +198,42 @@ async Task Main(string[] args)
         }
         LogInfo($"目标聊天: {chatTitle} (ChatId={chatId})");
 
+        // ── 2.5 起点消息 (可选) ──────────────────────────────────
+        long fromMessageId = 0;
+        if (!string.IsNullOrWhiteSpace(fromMessageArg))
+        {
+            if (long.TryParse(fromMessageArg, out var mid) && mid > 0)
+            {
+                fromMessageId = mid;
+            }
+            else
+            {
+                var li = await loop.RpcAsync(
+                    "{\"@type\":\"getMessageLinkInfo\",\"url\":\"" + fromMessageArg.Replace("\"", "") + "\"}", 30);
+                using var ld = JsonDocument.Parse(li);
+                if (ld.RootElement.GetProperty("@type").GetString() != "error" &&
+                    ld.RootElement.TryGetProperty("message", out var lm) && lm.ValueKind == JsonValueKind.Object)
+                {
+                    fromMessageId = ReadLong(lm.GetProperty("id"));
+                }
+                else
+                {
+                    LogErr("无法解析 --from-message: " + li);
+                    Environment.Exit(2);
+                    return;
+                }
+            }
+            LogInfo($"起点消息: {fromMessageId} (更早的消息将被忽略)");
+        }
+
         // ── 3. 拉取全部历史消息 ──────────────────────────────────
         LogInfo("拉取历史消息 (getChatHistory)...");
         var messages = await BotMediaPipeline.FetchHistoryAsync(loop, chatId, maxMessages);
+        if (fromMessageId > 0)
+        {
+            messages = messages.Where(m => m.Id >= fromMessageId).ToList();
+            LogInfo($"按起点消息过滤后: {messages.Count} 条");
+        }
         LogInfo($"共拉取消息: {messages.Count} 条 (媒体 {messages.Count(m => m.Media != null)} 条)");
 
         if (messages.Count == 0)
@@ -196,24 +243,69 @@ async Task Main(string[] args)
             return;
         }
 
-        // ── 4. 按 /start 切段 ────────────────────────────────────
-        var startTexts = messages.Where(m => m.IsOutgoing && m.Text.TrimStart().StartsWith("/start", StringComparison.OrdinalIgnoreCase)).ToList();
+        // ── 4. 切段: 指定文本锚点 或 我方 /start ─────────────────
+        List<MessageInfo> anchors;
+        string anchorKind;
+        string previewTitle;
 
-        if (startTexts.Count == 0)
+        if (splitTexts.Length > 0)
         {
-            LogWarn("未找到 /start 命令, 全部媒体归入 single 段");
-            startTexts.Add(new MessageInfo { Id = 0, Date = DateTime.MinValue, Text = "/start (implicit)" });
-        }
-        LogInfo($"找到 /start 命令: {startTexts.Count} 条");
+            anchorKind = "text";
+            if (splitMode is not ("start" or "contains" or "regex"))
+            {
+                LogErr($"--split-mode 只能是 start / contains / regex, 收到: {splitMode}");
+                Environment.Exit(2);
+                return;
+            }
+            previewTitle = $"按 [{string.Join(" / ", splitTexts)}] 分组预览 ({splitMode})";
 
-        var segments = BotMediaPipeline.BuildSegments(messages, startTexts, typeFilter);
+            bool Hit(string pattern, string raw)
+            {
+                var text = raw.TrimStart();
+                return splitMode switch
+                {
+                    "contains" => text.Contains(pattern, StringComparison.OrdinalIgnoreCase),
+                    "regex" => System.Text.RegularExpressions.Regex.IsMatch(raw, pattern,
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase),
+                    _ => text.StartsWith(pattern, StringComparison.OrdinalIgnoreCase),
+                };
+            }
+
+            anchors = messages
+                .Where(m => !string.IsNullOrWhiteSpace(m.Text) && splitTexts.Any(t => Hit(t, m.Text)))
+                .ToList();
+
+            if (anchors.Count == 0)
+            {
+                LogWarn($"未找到匹配「{string.Join(" / ", splitTexts)}」的消息, 全部媒体归入 single 段");
+                anchors.Add(new MessageInfo { Id = 0, Date = DateTime.MinValue, Text = "single (implicit)" });
+            }
+            LogInfo($"找到「{string.Join(" / ", splitTexts)}」分割消息: {anchors.Count} 条");
+        }
+        else
+        {
+            anchorKind = "start";
+            previewTitle = "按 /start 分组预览";
+            anchors = messages
+                .Where(m => m.IsOutgoing && m.Text.TrimStart().StartsWith("/start", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            if (anchors.Count == 0)
+            {
+                LogWarn("未找到 /start 命令, 全部媒体归入 single 段");
+                anchors.Add(new MessageInfo { Id = 0, Date = DateTime.MinValue, Text = "/start (implicit)" });
+            }
+            LogInfo($"找到 /start 命令: {anchors.Count} 条");
+        }
+
+        var segments = BotMediaPipeline.BuildSegments(messages, anchors, typeFilter, anchorKind);
 
         var totalFiles = segments.Sum(s => s.Items.Count);
         var totalBytes = segments.Sum(s => s.Items.Sum(i => i.Media!.Size));
         LogInfo($"切分结果: {segments.Count} 段 (空段 {segments.Count(s => s.Items.Count == 0)} 个), 待下载 {totalFiles} 个文件 / {FormatBytes(totalBytes)}");
 
         // ── 5. 预览 ──────────────────────────────────────────────
-        BotMediaPipeline.PrintPreview(chatTitle, chatId, segments);
+        BotMediaPipeline.PrintPreview(chatTitle, chatId, segments, previewTitle);
 
         if (dryRun)
         {

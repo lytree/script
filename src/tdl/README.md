@@ -328,7 +328,7 @@ run tdlmedia find-start
 
 ## 8. TdlBotMediaByStart.cs — 一步到位拉取并分组
 
-把「拉历史 → 按 `/start` 分段 → 下载媒体 → 写元数据」合并为一条命令，不依赖本地消息库（走服务端 `getChatHistory`）。
+把「拉历史 → 按 `/start` 或指定文本分段 → 下载媒体 → 写元数据」合并为一条命令，不依赖本地消息库（走服务端 `getChatHistory`）。
 
 | 选项 | 默认 | 说明 |
 | --- | --- | --- |
@@ -338,6 +338,9 @@ run tdlmedia find-start
 | `--types` | 全部 | `Photo,Video,Document,Animation,Audio,VoiceNote,VideoNote` |
 | `--max` | `0` | 最多下载文件数 |
 | `--max-messages` | `0` | 最多拉取历史消息数 |
+| `--split-text` | 空 | 以匹配该值的消息为分组锚点，可重复指定；不填则按我方 `/start` 分组。锚点文本会作为目录名（如 `0001_拿资源`） |
+| `--split-mode` | `start` | `--split-text` 的匹配方式：`start` 前缀 / `contains` 包含 / `regex` 正则（均忽略大小写） |
+| `--from-message` | 空 | 只处理该消息及其之后的内容：消息 ID 或 `t.me` 消息链接 |
 | `--dry-run` | 关 | 只拉取并打印分组方案 |
 | `--overwrite` | 关 | 已存在文件也重新下载 |
 | `--priority` | `16` | TDLib 优先级（1-32） |
@@ -351,6 +354,10 @@ run tdlmedia find-start
 ```powershell
 run tdlbotmediabystart --chat @haoren004_bot --dry-run
 run tdlbotmediabystart --chat @haoren004_bot --concurrency 6
+
+# 私有群按「拿资源」文本消息分组下载（先 dry-run 看分组是否合理）
+run tdlbotmediabystart --chat https://t.me/c/4376281494/551 --split-text 拿资源 --dry-run
+run tdlbotmediabystart --chat https://t.me/c/4376281494/551 --split-text 拿资源 --concurrency 6
 ```
 
 ### HTTP API 模式
