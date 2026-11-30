@@ -271,6 +271,25 @@ run read.cs  output/officeimo/word.docx --mode markdown # 读文档 → 文本 /
 
 📖 详见 **[`src/office/README.md`](src/office/README.md)** —— 选项、CSV 约定、依赖版本与踩坑记录。
 
+## 小米互联（src/hyperconnect/）
+
+调用小米互联（HyperConnect / 小米互联服务）**已经装好的原生文件传输通道**，把一个或多个文件丢到手机/平板，不逆向传输协议、不注入进程。
+
+```bash
+# 在仓库根目录直接跑 .cs（.NET 10 file-based app，不经过 PowerShell）
+dotnet src/hyperconnect/hyperconnect.cs -- info                     # 安装目录、进程、配对设备、日志与通讯链路
+dotnet src/hyperconnect/hyperconnect.cs -- doctor                   # 就绪检查（原生宿主 / 隐私授权 / 电脑管家冲突）
+dotnet src/hyperconnect/hyperconnect.cs -- send .\a.pdf .\build     # 唤起原生发送窗口并预填文件
+```
+
+`send` 走应用自带的两个入口：`hyperConnect.exe --miclaw-file-transfer=<路径>`（可重复）与 `hyperconnect://transfer?filePaths=…`，
+两者都只做「打开原生发送窗口并预填」，**最后一步选设备在窗口里点一次**。
+
+> 另有 `push`（经 Chromium 调试协议调 `sendFileTransfer(deviceId, paths)`、零点击），但安装版 `app.isPackaged`
+> 会命中应用自带的安全门并 `exit(1)`，实测不可用；仅开发版构建成立。
+
+📖 用法见 **[`src/hyperconnect/README.md`](src/hyperconnect/README.md)**；结构与通讯链路（命名管道 JSON-RPC / 局域网 MiDrop / 第二实例 loopback / 右键共享内存 / argv 入口）、协议细节与实测踩坑见 **[`src/hyperconnect/ARCHITECTURE.md`](src/hyperconnect/ARCHITECTURE.md)**。
+
 ## 第三方镜像（third-party/）
 
 [`third-party/`](third-party/) 存的是「关联脚本」表里 6 个上游脚本的**原样副本**，只用于阅读与复核，不是安装源；升级走各自上游，同步与校准流程见 [`third-party/README.md`](third-party/README.md)。

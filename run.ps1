@@ -24,7 +24,11 @@
 # ============================================================================
 
 [CmdletBinding()]
-param()
+param(
+    # 直调形式 `.\run.ps1 <脚本> [参数...]` 的剩余参数;点源时为空
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]]$RunArgs
+)
 
 # ---- 仓库根目录 ----
 $script:RunRepoRoot = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
@@ -238,5 +242,5 @@ function global:run {
 # ---- 直接执行本脚本时:转发到 run ----
 # dot-source 时 InvocationName='.',直调时为 '.\run.ps1' / 'run.ps1'
 if ($MyInvocation.InvocationName -and $MyInvocation.InvocationName -ne '.') {
-    run @args
+    run @RunArgs
 }

@@ -68,6 +68,8 @@ script/
 │   ├── Http/              #   api.cs / Json.cs
 │   ├── Screen/screen.cs
 │   ├── AI/1.cs
+│   ├── hyperconnect/      #   小米互联原生文件传输调用
+│   │                      #   hyperconnect.cs（info/doctor/devices/send/push）+ README（用法）+ ARCHITECTURE.md（结构/链路/push 原理）
 │   ├── Avalonia/          #   GUI 实验（含 .fsx）
 │   └── Helper/            #   Bytes / DateTime / Images / Json / Plot，被大量 #:include
 │
