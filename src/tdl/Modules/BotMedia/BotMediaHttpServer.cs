@@ -372,6 +372,7 @@ public static class BotMediaHttpServer
                                 Status = "queued",
                                 CreatedAt = DateTime.Now,
                                 DryRun = Bool(root, "dryRun") ?? false,
+                                IncludeDownloaded = Bool(root, "includeDownloaded") ?? false,
                             };
                             var jobConcurrency = Math.Clamp(Int(root, "concurrency") ?? defConcurrency, 1, 16);
                             var jobOverwrite = Bool(root, "overwrite") ?? defOverwrite;
@@ -473,6 +474,15 @@ public static class BotMediaHttpServer
                 if (messages.Count == 0) throw new InvalidOperationException("聊天内没有任何消息");
 
                 var segments = BotMediaPipeline.BuildSegments(messages, BotMediaPipeline.StartMessages(messages), BotMediaPipeline.ParseTypes(job.Types));
+
+                // 排除此前已下载过的消息 (按消息 ID + 大小, 跨段目录识别); includeDownloaded=true 可关闭
+                if (!job.IncludeDownloaded)
+                {
+                    var doneIdx = BotMediaPipeline.IndexDownloadedFiles(job.Output);
+                    var removed = BotMediaPipeline.RemoveDownloaded(segments, doneIdx);
+                    if (removed > 0)
+                        LogInfo($"[job {job.Id}] 已排除此前下载过的消息: {removed} 个 (索引 {doneIdx.Count} 个文件)");
+                }
 
                 // 段区间切片: 同一聊天拆成多个任务并行下载 (segmentTo=0 表示到末尾)
                 if (segmentFrom > 0 || segmentTo > 0)

@@ -31,6 +31,8 @@
 //   dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat @haoren004_bot --types Photo,Video
 //   dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat @haoren004_bot --no-proxy
 //   dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat https://t.me/c/123456/551 --split-text 拿资源 --from-message 551 --dry-run
+//   dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat @haoren004_bot --output data/tdl/by-start   # 增量: 已下载过的自动跳过
+//   dotnet run src/tdl/TdlBotMediaByStart.cs -- --chat @haoren004_bot --include-downloaded          # 强制全量重下
 //
 // 运行时 HTTP API (多进程共享同一个 TDLib 会话, 避免多个进程抢 ~/.tdl/db):
 //   dotnet run src/tdl/TdlBotMediaByStart.cs -- --serve --port 8788 [--max-jobs 1]
@@ -80,6 +82,7 @@ async Task Main(string[] args)
     var optSplitText = new Option<string[]>("--split-text") { Description = "以包含/匹配该文本的消息为分割点 (可重复指定; 不填则按我方 /start)" };
     var optSplitMode = new Option<string>("--split-mode") { DefaultValueFactory = _ => "start", Description = "--split-text 的匹配方式: start(前缀, 默认) / contains(包含) / regex(正则)" };
     var optFromMessage = new Option<string?>("--from-message") { Description = "只处理该消息及其之后的内容: 消息 ID 或 t.me 消息链接" };
+    var optIncludeDownloaded = new Option<bool>("--include-downloaded") { Description = "连此前已下载过的消息一起重下 (默认按「消息 ID + 大小」跳过, 不论文件落在哪个段目录)" };
 
     var root = new RootCommand("下载 bot/聊天的全部媒体, 并按 /start 命令 (或指定文本) 分组到独立目录");
     root.Options.Add(optChat);
@@ -100,6 +103,7 @@ async Task Main(string[] args)
     root.Options.Add(optSplitText);
     root.Options.Add(optSplitMode);
     root.Options.Add(optFromMessage);
+    root.Options.Add(optIncludeDownloaded);
 
     if (args.Length == 0 || args.Any(a => a is "-h" or "--help" or "-?" or "/?" or "help"))
     {
@@ -137,6 +141,7 @@ async Task Main(string[] args)
         .ToArray();
     var splitMode = (p.GetValue(optSplitMode) ?? "start").Trim().ToLowerInvariant();
     var fromMessageArg = p.GetValue(optFromMessage);
+    var includeDownloaded = p.GetValue(optIncludeDownloaded);
 
     if (!serve && string.IsNullOrWhiteSpace(chatArg))
     {
@@ -172,7 +177,8 @@ async Task Main(string[] args)
             return;
         }
 
-        var authState = await WaitForReadyAsync(loop, 90);
+        // 走代理时首次建连 + 大库恢复偶尔会超过 90s, 给到 180s 再判失败
+        var authState = await WaitForReadyAsync(loop, 180);
         if (authState != "Ready")
         {
             LogErr("未能进入 Ready 状态: " + authState);
@@ -225,6 +231,9 @@ async Task Main(string[] args)
             }
             LogInfo($"起点消息: {fromMessageId} (更早的消息将被忽略)");
         }
+
+        // 输出根目录先定下来: 后面「排除已下载」要扫它
+        var outputRoot = outputArg ?? Path.Combine("data", "tdl", "by-start", chatId.ToString());
 
         // ── 3. 拉取全部历史消息 ──────────────────────────────────
         LogInfo("拉取历史消息 (getChatHistory)...");
@@ -300,6 +309,20 @@ async Task Main(string[] args)
 
         var segments = BotMediaPipeline.BuildSegments(messages, anchors, typeFilter, anchorKind);
 
+        // ── 4.5 排除此前已下载过的消息 ───────────────────────────
+        // 按「消息 ID + 文件大小」在输出根目录里反查, 因此分段重新编号 / 换段目录 / 多段目录并存都不会重复下载。
+        int alreadyDone = 0;
+        if (!includeDownloaded)
+        {
+            var doneIndex = BotMediaPipeline.IndexDownloadedFiles(outputRoot);
+            alreadyDone = BotMediaPipeline.RemoveDownloaded(segments, doneIndex);
+            if (alreadyDone > 0)
+                LogInfo($"已排除此前下载过的消息: {alreadyDone} 个" +
+                        $" (扫描目录 {Path.GetFullPath(outputRoot)}, 索引 {doneIndex.Count} 个文件)");
+            else if (doneIndex.Count > 0)
+                LogInfo($"扫描到 {doneIndex.Count} 个已落盘文件, 但与本次待下载消息都不匹配 (无跳过)");
+        }
+
         var totalFiles = segments.Sum(s => s.Items.Count);
         var totalBytes = segments.Sum(s => s.Items.Sum(i => i.Media!.Size));
         LogInfo($"切分结果: {segments.Count} 段 (空段 {segments.Count(s => s.Items.Count == 0)} 个), 待下载 {totalFiles} 个文件 / {FormatBytes(totalBytes)}");
@@ -320,7 +343,6 @@ async Task Main(string[] args)
         }
 
         // ── 6. 下载 ──────────────────────────────────────────────
-        var outputRoot = outputArg ?? Path.Combine("data", "tdl", "by-start", chatId.ToString());
         Directory.CreateDirectory(outputRoot);
         LogInfo("输出目录: " + Path.GetFullPath(outputRoot));
 

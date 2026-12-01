@@ -341,6 +341,7 @@ run tdlmedia find-start
 | `--split-text` | 空 | 以匹配该值的消息为分组锚点，可重复指定；不填则按我方 `/start` 分组。锚点文本会作为目录名（如 `0001_拿资源`） |
 | `--split-mode` | `start` | `--split-text` 的匹配方式：`start` 前缀 / `contains` 包含 / `regex` 正则（均忽略大小写） |
 | `--from-message` | 空 | 只处理该消息及其之后的内容：消息 ID 或 `t.me` 消息链接 |
+| `--include-downloaded` | 关 | 连此前已下载过的消息一起重下。默认会扫描 `--output` 目录，按「消息 ID + 文件大小」跳过已落盘的媒体（分段重新编号、换段目录都不会重复下载） |
 | `--dry-run` | 关 | 只拉取并打印分组方案 |
 | `--overwrite` | 关 | 已存在文件也重新下载 |
 | `--priority` | `16` | TDLib 优先级（1-32） |

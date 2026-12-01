@@ -476,6 +476,60 @@ public static class BotMediaPipeline
         return jobs;
     }
 
+    /// <summary>
+    /// 扫描输出根目录下已落盘的文件, 建「消息 ID + 文件大小」索引。
+    /// 文件名约定是 {段内序号}_{yyyyMMdd_HHmmss}_{消息ID}{ext}, 所以按末尾数字段就能反查;
+    /// 带上大小是为了避免「别的聊天里恰好同号的消息」被误判成已下载 (跨聊天目录共用同一输出根时)。
+    /// 0 字节文件 (下载中断的残留) 不计入。
+    /// </summary>
+    public static HashSet<(long Id, long Size)> IndexDownloadedFiles(string outputRoot)
+    {
+        var done = new HashSet<(long, long)>();
+        if (string.IsNullOrWhiteSpace(outputRoot) || !Directory.Exists(outputRoot)) return done;
+
+        foreach (var path in Directory.EnumerateFiles(outputRoot, "*", SearchOption.AllDirectories))
+        {
+            long size;
+            try
+            {
+                var fi = new FileInfo(path);
+                size = fi.Length;
+            }
+            catch { continue; }
+            if (size <= 0) continue;
+
+            var name = Path.GetFileNameWithoutExtension(path);
+            var cut = name.LastIndexOf('_');
+            if (cut < 0 || cut >= name.Length - 1) continue;
+            if (!long.TryParse(name[(cut + 1)..], out var msgId) || msgId <= 0) continue;
+            done.Add((msgId, size));
+        }
+        return done;
+    }
+
+    /// <summary>把「已下载过的消息」从待下载清单里剔除, 返回剔除数量 (已下载 = 消息 ID 与大小都对得上)。</summary>
+    public static int RemoveDownloaded(List<Segment> segments, HashSet<(long Id, long Size)> done)
+    {
+        if (done.Count == 0) return 0;
+        int removed = 0;
+        foreach (var s in segments)
+        {
+            var keep = new List<MessageInfo>(s.Items.Count);
+            foreach (var it in s.Items)
+            {
+                // 大小未知时不做跳过判断, 宁可重下一遍也不漏文件
+                if (it.Media != null && it.Media.Size > 0 && done.Contains((it.Id, it.Media.Size)))
+                {
+                    removed++;
+                    continue;
+                }
+                keep.Add(it);
+            }
+            s.Items = keep;
+        }
+        return removed;
+    }
+
     public static async Task<DownloadStats> DownloadAllAsync(
         EventLoop loop, List<Segment> segments, string outputRoot,
         int concurrency, bool overwrite, int priority, int totalFiles)

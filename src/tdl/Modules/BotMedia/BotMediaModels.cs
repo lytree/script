@@ -23,6 +23,7 @@ public class ServerJob
     public string? Types { get; set; }
     public string Status { get; set; } = "queued";   // queued | running | done | failed | cancelled
     public bool DryRun { get; set; }
+    public bool IncludeDownloaded { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? StartedAt { get; set; }
     public DateTime? FinishedAt { get; set; }
