@@ -27,9 +27,8 @@ dotnet run src/search/btsou.cs -- list
 | `src/` | 按功能分类的 C# File-Based App 脚本（tdl / search / data / files / video / crawler / office …） |
 | `demo/`、`lib/`、`models/`、`data/`、`output/` | 示例、共享代码、模型、运行时数据与产物 |
 | `run.ps1`、`env.cs` | 统一执行入口与公共路径扩展 |
-| [`browser/`](browser/) | 2 个自维护油猴脚本（**发布源**，见[油猴脚本](#油猴脚本browser)） |
+| [`browser/`](browser/) | 2 个自维护油猴脚本（**发布源**，见[油猴脚本](#油猴脚本browser)）+ 6 个上游脚本的只读镜像与同步工具（见[第三方镜像](#第三方镜像browser)） |
 | [`install-wsl-kali/windows/`](install-wsl-kali/windows/) | 3 个 Windows 环境配置脚本 + 2 份 winget 安装配置 |
-| [`third-party/`](third-party/) | 6 个上游油猴脚本的只读镜像 + 同步工具 |
 | `scripts/` | 迁移后仅余 `LICENSE`（自维护脚本的 MIT 许可） |
 
 > **发布源已迁到本仓库根目录**：v1.2.1 起两个油猴脚本改由本仓库发版；v1.2.2 起脚本目录由 `scripts/browser/`
@@ -154,7 +153,7 @@ https://raw.githubusercontent.com/lytree/script/main/browser/telegram-media-down
 
 <sub>版本号核对于 2026-11-28。XIU2 三份 GitHub raw 直链实测返回 200；抖音下载取最新 Release tag `v1.5.15`（2026-09-09 发布，仓库此后仍有提交但未发新版）；BetterX 取最新 Release `v4.0.0`（2026-10-24），但仓库 README 徽章与构建产物名已标到 4.1.0，尚无对应 tag；FerryLink 版本取自脚本 header（与最新 Release tag `v1.7.0` 一致，2026-11-23 发布），raw 直链实测 200 且与仓库内容一致。</sub>
 
-<sub>**本地镜像**：以上 6 个脚本各存了一份原样副本在 [`third-party/`](third-party/)，每个副本都记了来源仓库、ref、**对应的上游 commit**、sha256 与同步时间（见 [`third-party/SOURCES.md`](third-party/SOURCES.md)），后期核对「镜像落后多少」有据可查。同步工具：`node third-party/sync.mjs`。镜像只用于阅读与复核 —— **不要从镜像安装，也不要把它当 `@updateURL`**，安装用上表地址。</sub>
+<sub>**本地镜像**：以上 6 个脚本各存了一份原样副本在 [`browser/`](browser/)（与发布源同目录，本地文件名统一 ASCII），每个副本都记了来源仓库、ref、**对应的上游 commit**、sha256 与同步时间（见 [`browser/SOURCES.md`](browser/SOURCES.md)），后期核对「镜像落后多少」有据可查。同步工具：`node browser/sync.mjs`；本机一键「检查 → 写盘 → 提交」用 `pwsh browser/update.ps1`，云端由 [`browser-sync`](.github/workflows/browser-sync.yml) 工作流每天自动跑一次。镜像只用于阅读与复核 —— **不要从镜像安装，也不要把它当 `@updateURL`**，安装用上表地址。</sub>
 
 **通用须知**
 
@@ -290,9 +289,20 @@ dotnet src/hyperconnect/hyperconnect.cs -- send .\a.pdf .\build     # 唤起原�
 
 📖 用法见 **[`src/hyperconnect/README.md`](src/hyperconnect/README.md)**；结构与通讯链路（命名管道 JSON-RPC / 局域网 MiDrop / 第二实例 loopback / 右键共享内存 / argv 入口）、协议细节与实测踩坑见 **[`src/hyperconnect/ARCHITECTURE.md`](src/hyperconnect/ARCHITECTURE.md)**。
 
-## 第三方镜像（third-party/）
+## 第三方镜像（browser/）
 
-[`third-party/`](third-party/) 存的是「关联脚本」表里 6 个上游脚本的**原样副本**，只用于阅读与复核，不是安装源；升级走各自上游，同步与校准流程见 [`third-party/README.md`](third-party/README.md)。
+[`browser/`](browser/) 除了两个发布源脚本，还存着「关联脚本」表里 6 个上游脚本的**原样副本**，只用于阅读与复核，不是安装源；升级走各自上游，本仓库不跟版。
+
+```bash
+node browser/sync.mjs --check     # 只比对，有更新退出码 1
+node browser/sync.mjs             # 拉取并刷新 manifest.json / SOURCES.md
+```
+
+```powershell
+.\browser\update.ps1 -Apply -Commit   # 检查 → 写盘 → 提交（加 -Push 连推送）
+```
+
+每个副本记着来源仓库、ref、对应的上游 commit、sha256 与同步时间；云端由 [`browser-sync`](.github/workflows/browser-sync.yml) 每天 09:00 自动同步，有更新才产生提交。完整流程（来源锚点、信任模型、自动更新与 CI）见 [`browser/README.md`](browser/README.md)。
 
 ## 开发约定
 
@@ -304,4 +314,4 @@ dotnet src/hyperconnect/hyperconnect.cs -- send .\a.pdf .\build     # 唤起原�
 
 ## 许可
 
-本仓库主体未单独声明整体许可证。`browser/`、`install-wsl-kali/windows/` 下的自维护脚本沿用 [`scripts/LICENSE`](scripts/LICENSE)（MIT）；`third-party/` 下的镜像归各自上游作者所有，许可证见对应文件 header 与 [`third-party/README.md`](third-party/README.md)。各脚本另有自身许可证声明（见脚本 header 的 `@license`）。
+本仓库主体未单独声明整体许可证。`browser/` 下自维护的两个脚本沿用 [`scripts/LICENSE`](scripts/LICENSE)（MIT），`install-wsl-kali/windows/` 同理；`browser/` 里那 6 个上游镜像归各自作者所有，许可证见文件 header 与 [`browser/README.md`](browser/README.md)。各脚本另有自身许可证声明（见脚本 header 的 `@license`）。
