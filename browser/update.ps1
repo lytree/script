@@ -155,7 +155,13 @@ function Invoke-ManagedCommit {
         Write-Section '推送'
         git push | Out-Host
         if ($LASTEXITCODE -ne 0) {
-            Write-Caution 'git push 失败（可能没有 upstream，或远端拒绝）。提交已在本地，手工处理即可。'
+            # 定时任务和手工提交可能撞车：拉远端 rebase 后重试一次，真冲突就交给人
+            Write-Caution 'push 被拒，拉取远端后重试一次…'
+            git pull --rebase --autostash | Out-Host
+            if ($LASTEXITCODE -eq 0) { git push | Out-Host }
+        }
+        if ($LASTEXITCODE -ne 0) {
+            Write-Caution 'git push 失败（没有 upstream、远端拒绝或 rebase 冲突）。提交已在本地，手工处理即可。'
             exit 1
         }
 
