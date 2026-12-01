@@ -2,10 +2,10 @@
 /**
  * 同步 README「关联脚本」中列出的第三方脚本到本地只读镜像，并记录来源。
  *
- *   node third-party/sync.mjs              # 下载 + 采集上游 commit + 更新 manifest
- *   node third-party/sync.mjs --check      # 只比对，不写盘；有差异退出码 1
- *   node third-party/sync.mjs --report     # 打印当前镜像的来源表（Markdown）
- *   node third-party/sync.mjs --only=betterx --only=douyin-dl
+ *   node browser/sync.mjs              # 下载 + 采集上游 commit + 更新 manifest
+ *   node browser/sync.mjs --check      # 只比对，不写盘；有差异退出码 1
+ *   node browser/sync.mjs --report     # 打印当前镜像的来源表（Markdown）
+ *   node browser/sync.mjs --only=betterx --only=douyin-dl
  *
  * 依赖：Node 18+ 内置 fetch，无第三方依赖。GitHub API 走未认证调用（每小时 60 次，
  * 六个脚本一次同步约 6 次）；限流或离线时只降级为"记版本不记 commit"，不影响同步。
@@ -37,6 +37,7 @@ const reportOnly = args.includes("--report");
 const only = args.filter((a) => a.startsWith("--only=")).map((a) => a.slice("--only=".length));
 
 const sha256 = (buffer) => createHash("sha256").update(buffer).digest("hex");
+const normalize = (text) => text.replace(/\r\n/g, "\n");
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const day = (iso) => (iso ? String(iso).slice(0, 10) : "—");
 
@@ -190,7 +191,10 @@ for (const entry of targets) {
 
   const hash = sha256(Buffer.from(text, "utf8"));
   const version = readVersion(text);
-  const same = local !== null && sha256(Buffer.from(local, "utf8")) === hash;
+  // 本机 core.autocrlf=true 时，git 会把镜像 checkout 成 CRLF，而上游原文是 LF。
+  // 直接比 sha256 会永远「有更新」，所以内容一致性只看归一化后的文本；
+  // sha256 仍记录上游原文，作为「上游是否真的发版」的锚点。
+  const same = local !== null && normalize(local) === normalize(text);
 
   // 用「主地址」而不是实际命中的镜像反推 ref：镜像可能落后，ref 应描述规范来源，
   // 实际由哪个镜像供的货，记在 resolvedUrl 里。
@@ -259,7 +263,7 @@ if (!checkOnly && dirty) {
 /* 来源表：与 manifest 同源生成，避免手工维护的第二份清单漂移 */
 if (!checkOnly) {
   const sourcesMd = [
-    "<!-- 由 third-party/sync.mjs 生成，请勿手工编辑。 -->",
+    "<!-- 由 browser/sync.mjs 生成，请勿手工编辑。 -->",
     "",
     "# 镜像来源",
     "",
