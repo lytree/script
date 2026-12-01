@@ -1,6 +1,6 @@
 {
   "note": "README「关联脚本」中列出的第三方脚本的本地只读镜像。文件内容不做任何修改；安装请用 README 里的上游地址，不要据此清单重新分发。",
-  "syncedAt": "2026-11-28",
+  "syncedAt": "2026-12-01",
   "scripts": [
     {
       "id": "github-enhanced",
@@ -21,7 +21,7 @@
         "ref": "master",
         "commit": "7e93aceb592a613d499ed21b3e9886377e31fba0",
         "committedAt": "2026-09-05T05:22:01Z",
-        "resolvedUrl": "https://raw.githubusercontent.com/XIU2/UserScript/master/GithubEnhanced-High-Speed-Download.user.js",
+        "resolvedUrl": "https://bitbucket.org/xiu2/userscript/raw/master/GithubEnhanced-High-Speed-Download.user.js",
         "fetchedAt": "2026-11-04T12:10:42.692Z"
       }
     },
@@ -44,7 +44,7 @@
         "ref": "master",
         "commit": "8fa9899f112f59d5cbe1513b058e1415936c2dcd",
         "committedAt": "2026-07-30T07:04:22Z",
-        "resolvedUrl": "https://raw.githubusercontent.com/XIU2/UserScript/master/Zhihu-Beautification.user.js",
+        "resolvedUrl": "https://bitbucket.org/xiu2/userscript/raw/master/Zhihu-Beautification.user.js",
         "fetchedAt": "2026-11-04T12:10:43.436Z"
       }
     },
@@ -83,15 +83,15 @@
       "alternates": [
         "https://cdn.jsdelivr.net/gh/Wjavan/FerryLink@main/%E7%BD%91%E7%9B%98%E7%9B%B4%E9%93%BE%E4%B8%8B%E8%BD%BD%E5%8A%A9%E6%89%8B.user.js"
       ],
-      "size": 287064,
-      "sha256": "876613a7ac2fa8861b1d507e6b6e40fde65e89e3c0c5f5078875818cdd4735ea",
+      "size": 287038,
+      "sha256": "5946b75ec32216fa78bc7f59c3e81a74780ba722e84168266ece62c0eca98e7b",
       "source": {
         "refType": "branch",
         "ref": "main",
-        "commit": "734f5ba21221b318b9ff6b6b76b66fe814591c3c",
-        "committedAt": "2026-11-24T13:38:57Z",
+        "commit": "4ae8bf3925842d7374dc18bee76b7c034686851c",
+        "committedAt": "2026-11-29T04:26:27Z",
         "resolvedUrl": "https://raw.githubusercontent.com/Wjavan/FerryLink/main/%E7%BD%91%E7%9B%98%E7%9B%B4%E9%93%BE%E4%B8%8B%E8%BD%BD%E5%8A%A9%E6%89%8B.user.js",
-        "fetchedAt": "2026-11-28T13:44:04.490Z"
+        "fetchedAt": "2026-12-01T01:10:44.524Z"
       }
     },
     {
