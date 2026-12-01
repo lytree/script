@@ -1,0 +1,54 @@
+name: browser-sync
+
+# 上游油猴脚本镜像的定时同步。
+#
+# 本地等价命令：pwsh -File browser/update.ps1 -Apply -Commit -Push
+# 这里不重写同步逻辑，只负责调度 —— 检查、写盘、提交、推送都交给 update.ps1，
+# 云端和本地的行为不会分叉。
+on:
+  schedule:
+    - cron: "0 1 * * *" # 每天 01:00 UTC = 09:00 CST
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 只同步指定条目（manifest.json 里的 id，逗号分隔；留空=全部）
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: browser-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 准备 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 配置提交身份
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: 同步并提交
+        shell: pwsh
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          $params = @{ Apply = $true; Commit = $true; Push = $true }
+          if ($env:ONLY) {
+            $ids = @($env:ONLY.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+            if ($ids.Count -gt 0) { $params.Only = $ids }
+          }
+          ./browser/update.ps1 @params

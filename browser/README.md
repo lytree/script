@@ -64,6 +64,13 @@ Unregister-ScheduledTask -TaskName lytree-script-browser-sync -Confirm:$false
 
 计划任务以当前用户身份、仅在登录状态下运行；推送是外部动作，只有注册时带上 `-Push` 才会写进任务命令行。两个自维护脚本（`get-microsoft-rewards` / `telegram-media-downloader-merged`）是发布源，由本仓库自己升版本，不在这条自动更新的链路上。
 
+不想为它开着机器，就把同一套流程交给 GitHub Actions（[`.github/workflows/browser-sync.yml`](../.github/workflows/browser-sync.yml)）：
+
+- 每天 01:00 UTC（09:00 CST）跑一次 `update.ps1 -Apply -Commit -Push`；上游没动静时不产生提交，job 直接成功退出，所以通知只在真出事（下载失败、push 被拒）时才来。
+- 手动触发：Actions → `browser-sync` → Run workflow，`only` 填 `ferrylink,betterx` 之类可以只同步几个。
+- 提交身份是 `github-actions[bot]`，用仓库自带的 `GITHUB_TOKEN`（工作流里已声明 `contents: write`）。
+- 定时任务（`schedule`）只在默认分支上生效；仓库连续 60 天没有活动时 GitHub 会自动停用它，手动跑一次就会重新启用。
+
 ## 来源记录
 
 `@version` 只说明「第几版」，说明不了「对应上游哪一次改动」。所以每个条目除了版本，还记了 commit：

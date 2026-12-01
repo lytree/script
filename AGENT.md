@@ -73,9 +73,10 @@ script/
 │   ├── Avalonia/          #   GUI 实验（含 .fsx）
 │   └── Helper/            #   Bytes / DateTime / Images / Json / Plot，被大量 #:include
 │
+├── .github/workflows/     # browser-sync：每天同步上游脚本镜像并自动提交
 ├── browser/               # 2 个自维护油猴脚本（发布源，见 README.md「油猴脚本」）
+│                          # + 6 个上游镜像（sync.mjs / update.ps1 / manifest.json / SOURCES.md）
 ├── windows/               # 9 个 Windows 配置脚本（.ps1 / .bat / .cmd）
-├── third-party/           # 6 个上游镜像 + manifest / SOURCES / sync.mjs
 ├── scripts/               # 迁移后仅余 LICENSE（自维护脚本的 MIT 许可）
 │
 ├── data/                  # 运行时数据（1220 jpg / 361 mp4），不是代码
