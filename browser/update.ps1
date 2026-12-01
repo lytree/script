@@ -7,14 +7,14 @@
 #   .\browser\update.ps1 -Apply                   # 拉取并写入镜像 + manifest + SOURCES.md
 #   .\browser\update.ps1 -Apply -Commit           # 写盘后自动 git commit
 #   .\browser\update.ps1 -Apply -Commit -Push     # 提交并推送
-#   .\browser\update.ps1 -Apply -Only ferrylink   # 只处理指定的几个（manifest 里的 id）
+#   .\browser\update.ps1 -Apply -Only ferrylink,betterx   # 只处理指定的几个（manifest 里的 id）
 #   .\browser\update.ps1 -RegisterTask            # 注册每周一 09:00 的计划任务
 #
 # 退出码: 0 无变化或已成功应用 / 1 有更新但未应用、或拉取失败 / 2 参数或环境错误
 #
 # 与 sync.mjs 的分工:
 #   sync.mjs 只做「把上游文件拉下来并记来源」，不认识 git；
-#   本脚本管「什么时候拉、拉完怎么记账」。检查与写盘走的是同一个 sync.mjs，
+#   本脚本管「什么时候拉、拉完怎么记账」。检查与写盘调的是同一个 sync.mjs，
 #   所以手工跑和计划任务跑不会产生两套行为。
 #
 # 只管 6 个上游镜像。browser/ 下另外两个自维护脚本
@@ -30,7 +30,7 @@ param(
     # 真正写盘；不加则只检查
     [switch]$Apply,
 
-    # 写盘后自动提交（只 stage browser/ 下由 sync.mjs 管理的那几个文件）
+    # 写盘后自动提交（只 stage 受管的那几个文件）
     [switch]$Commit,
 
     # 提交后推送（隐含 -Commit）
@@ -55,6 +55,7 @@ $script:ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Pare
 $script:SyncPath = Join-Path $script:ScriptDir 'sync.mjs'
 $script:ManifestPath = Join-Path $script:ScriptDir 'manifest.json'
 $script:TaskName = 'lytree-script-browser-sync'
+$script:RepoRoot = $null
 
 function Write-Section {
     param([string]$Text)
@@ -113,6 +114,59 @@ function Invoke-Sync {
     return $LASTEXITCODE
 }
 
+# ---- 只提交受管文件 ----
+# 不用 `git status -- browser`，否则你在 browser/ 下的其它改动（README、自维护脚本）
+# 会被顺手卷进「同步镜像」这个提交里。
+function Invoke-ManagedCommit {
+    param([switch]$DoPush)
+
+    $latest = Get-Content -LiteralPath $script:ManifestPath -Raw | ConvertFrom-Json
+    $managed = @('manifest.json', 'SOURCES.md') + @($latest.scripts | ForEach-Object { $_.file })
+    $managedPaths = @($managed | ForEach-Object { "browser/$_" })
+
+    Push-Location $script:RepoRoot
+    try {
+        $changed = @(git status --porcelain -- $managedPaths | Where-Object { $_ -match '\S' })
+        if ($changed.Count -eq 0) {
+            Write-Good '受管文件没有未提交的变更。'
+            exit 0
+        }
+
+        $paths = @($changed | ForEach-Object { $_.Substring(3).Trim('"') })
+        $names = @($paths | Where-Object { $_ -like '*.user.js' } | ForEach-Object { Split-Path $_ -Leaf })
+
+        $subject = if ($names.Count -eq 1) { $names[0] } elseif ($names.Count -gt 1) { "$($names.Count) 个脚本" } else { '来源信息' }
+        $message = "chore(browser): 同步上游脚本镜像（$subject）"
+
+        git add -- $paths
+        if ($LASTEXITCODE -ne 0) { Fail 'git add 失败。' 1 }
+
+        git commit -m $message | Out-Host
+        if ($LASTEXITCODE -ne 0) { Fail 'git commit 失败。' 1 }
+
+        Write-Section '已提交'
+        foreach ($path in $paths) { Write-Detail $path }
+
+        if (-not $DoPush) {
+            Write-Detail '未推送 —— 加 -Push 可一并推上去。'
+            exit 0
+        }
+
+        Write-Section '推送'
+        git push | Out-Host
+        if ($LASTEXITCODE -ne 0) {
+            Write-Caution 'git push 失败（可能没有 upstream，或远端拒绝）。提交已在本地，手工处理即可。'
+            exit 1
+        }
+
+        Write-Good '已推送。'
+        exit 0
+    }
+    finally {
+        Pop-Location
+    }
+}
+
 # ---- 参数预处理 ----
 if ($Push -and -not $Commit) { $Commit = $true }
 
@@ -123,8 +177,8 @@ if (-not (Test-Path -LiteralPath $script:SyncPath)) {
     Fail "缺少 $($script:SyncPath)，无法同步。"
 }
 
-$repoRoot = Find-RepoRoot
-if (($Commit -or $RegisterTask) -and -not $repoRoot) {
+$script:RepoRoot = Find-RepoRoot
+if (($Commit -or $RegisterTask) -and -not $script:RepoRoot) {
     Fail '当前目录不在 git 仓库内，无法提交或注册计划任务。'
 }
 
@@ -145,8 +199,10 @@ if ($RegisterTask) {
     if (-not $IsWindows) { Fail '计划任务只支持 Windows；其他平台请用 cron 调本脚本。' }
 
     $pwshPath = (Get-Process -Id $PID).Path
-    $argLine = '-NoProfile -File "{0}" -Apply -Commit -Push' -f $PSCommandPath
-    $action = New-ScheduledTaskAction -Execute $pwshPath -Argument $argLine -WorkingDirectory $repoRoot
+    # 推送是外部动作，只有注册时显式给了 -Push 才写进任务命令行
+    $argLine = '-NoProfile -File "{0}" -Apply -Commit' -f $PSCommandPath
+    if ($Push) { $argLine += ' -Push' }
+    $action = New-ScheduledTaskAction -Execute $pwshPath -Argument $argLine -WorkingDirectory $script:RepoRoot
     $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek $TaskDay -At $TaskAt
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 
@@ -154,12 +210,13 @@ if ($RegisterTask) {
         -Settings $settings -Description '同步 browser/ 下的上游油猴脚本镜像并提交' -Force | Out-Null
 
     Write-Section "计划任务已注册：$($script:TaskName)"
-    Write-Detail "时间：每周$TaskDay $TaskAt"
+    Write-Detail "时间：每周 $TaskDay $TaskAt"
     Write-Detail "命令：$pwshPath $argLine"
     Write-Detail "删除：Unregister-ScheduledTask -TaskName $($script:TaskName) -Confirm:`$false"
     exit 0
 }
 
+# ---- 检查 ----
 Write-Section '检查上游（sync.mjs --check）'
 $check = Invoke-Sync -SyncArgs (@('--check') + $onlyArgs) -Capture
 $checkCode = $check.Code
@@ -167,12 +224,18 @@ $checkCode = $check.Code
 if ($checkCode -eq 2) { Fail 'sync.mjs 参数错误。' }
 if ($checkCode -ne 0 -and $checkCode -ne 1) { exit $checkCode }
 if ($checkCode -eq 1 -and $check.Output -match '下载失败') {
-    Fail '至少一个脚本下载失败（网络受限或上游改路径），本次不写盘。' 1
+    Fail '至少一个脚本下载失败（网络受限或上游改了路径），本次不写盘。' 1
 }
 
 if ($checkCode -eq 0) {
     Write-Section '结束'
-    Write-Good '所有镜像与上游一致，无需更新。'
+    Write-Good '镜像与上游一致，上游没有新版本。'
+
+    if (-not $Commit) { exit 0 }
+
+    # 上游没动，但本地可能留着上一次没提交的同步结果（中途中断、commit 失败）
+    Write-Caution '仍检查有没有遗留未提交的镜像变更…'
+    Invoke-ManagedCommit -DoPush:$Push
     exit 0
 }
 
@@ -187,7 +250,7 @@ if (-not $Apply) {
 # ---- 写盘 ----
 Write-Section '写入镜像'
 $applyCode = Invoke-Sync $onlyArgs
-if ($applyCode -ne 0) { Fail 'sync.mjs 同步失败，镜像可能处于半更新状态，请重跑一次或 --only 单独处理。' 1 }
+if ($applyCode -ne 0) { Fail 'sync.mjs 同步失败，镜像可能处于半更新状态，请重跑一次或用 -Only 单独处理。' 1 }
 
 if (-not $Commit) {
     Write-Section '结束'
@@ -195,52 +258,4 @@ if (-not $Commit) {
     exit 0
 }
 
-# ---- 提交 ----
-# 只 stage 受管路径：manifest 里登记的镜像文件 + manifest.json + SOURCES.md。
-# 不用 `git status -- browser`，否则你在 browser/ 下的其它改动（README、自维护脚本）
-# 会被顺手卷进「同步镜像」这个提交里。
-$latest = Get-Content -LiteralPath $script:ManifestPath -Raw | ConvertFrom-Json
-$managed = @('manifest.json', 'SOURCES.md') + @($latest.scripts | ForEach-Object { $_.file })
-$managedPaths = @($managed | ForEach-Object { "browser/$_" })
-
-Push-Location $repoRoot
-try {
-    $changed = @(git status --porcelain -- $managedPaths | Where-Object { $_ -match '\S' })
-    if ($changed.Count -eq 0) {
-        Write-Section '结束'
-        Write-Good '内容与已提交版本一致，没有可提交的变更。'
-        exit 0
-    }
-
-    $paths = @($changed | ForEach-Object { $_.Substring(3).Trim('"') })
-    $names = @($paths | Where-Object { $_ -like '*.user.js' } | ForEach-Object { Split-Path $_ -Leaf })
-
-    $subject = if ($names.Count -eq 1) { $names[0] } elseif ($names.Count -gt 1) { "$($names.Count) 个脚本" } else { '来源信息' }
-    $message = "chore(browser): 同步上游脚本镜像（$subject）"
-
-    git add -- $paths
-    if ($LASTEXITCODE -ne 0) { Fail 'git add 失败。' 1 }
-
-    git commit -m $message | Out-Host
-    if ($LASTEXITCODE -ne 0) { Fail 'git commit 失败。' 1 }
-
-    Write-Section '已提交'
-    foreach ($path in $paths) { Write-Detail $path }
-
-    if (-not $Push) {
-        Write-Detail '未推送 —— 加 -Push 可一并推上去。'
-        exit 0
-    }
-
-    Write-Section '推送'
-    git push | Out-Host
-    if ($LASTEXITCODE -ne 0) {
-        Write-Caution 'git push 失败（可能是没有 upstream 或远端拒绝）。提交已在本地，手工处理即可。'
-        exit 1
-    }
-    Write-Good '已推送。'
-    exit 0
-}
-finally {
-    Pop-Location
-}
+Invoke-ManagedCommit -DoPush:$Push

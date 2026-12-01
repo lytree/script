@@ -1,4 +1,4 @@
-# third-party —— 上游脚本的本地只读镜像
+# browser/ —— 上游脚本的本地只读镜像
 
 [`README.md`](../README.md) 的「关联脚本（上游，非本仓库维护）」一节列出的第三方脚本，在这里各存一份**原样副本**。
 
@@ -27,18 +27,42 @@
 
 ```bash
 # 下载并更新镜像 + manifest（sha256 / 大小 / 日期会一并刷新）
-node third-party/sync.mjs
+node browser/sync.mjs
 
 # 只比对，不写盘；有差异退出码为 1，适合放进 CI 做版本巡检
-node third-party/sync.mjs --check
+node browser/sync.mjs --check
 
 # 只同步指定的几个
-node third-party/sync.mjs --only=betterx --only=douyin-dl
+node browser/sync.mjs --only=betterx --only=douyin-dl
 ```
 
 纯 Node 18+，无第三方依赖。下载顺序是 `url` → `alternates`，网络错误会重试一次（HTTP 4xx 是确定性失败，不重试）：Release 资产的真实域名是 `objects.githubusercontent.com`，部分网络直连不通，所以清单里给了 `gh-proxy.com` 镜像；raw 偶尔抽风时退回 Bitbucket / jsDelivr。镜像可能比主干慢一拍，所以**判断版本一律以 sha256 与 `@version` 为准，不以镜像的 lag 为准**。
 
-**信任模型**：首次同步时记下的 `sha256` 是后续比对的锚点。上游正常发版时哈希必然变化，`--check` 会如实报「有更新」；如果版本号没动而哈希变了，那值得停下来看一眼 —— 那意味着对方重写了同版本的文件。
+**信任模型**：首次同步时记下的 `sha256` 是后续比对的锚点。上游正常发版时哈希必然变化，`--check` 会如实报「有更新」；如果版本号没动而哈希变了，那值得停下来看一眼 —— 那意味着对方重写了同版本的文件。判「本地是否已是最新」比的是归一化换行后的内容 —— 本机 `core.autocrlf=true` 会把镜像 checkout 成 CRLF，直接比哈希会永远报有更新。
+
+## 自动更新
+
+`sync.mjs` 只负责把文件拉下来，不认识 git；`update.ps1` 负责「什么时候拉、拉完怎么记账」，检查与写盘调的是同一个 `sync.mjs`，所以手工跑和定时跑不会产生两套行为。
+
+```powershell
+.\browser\update.ps1                                  # 只检查（默认），有更新退出码 1
+.\browser\update.ps1 -Apply                           # 拉取并写入镜像 + manifest + SOURCES.md
+.\browser\update.ps1 -Apply -Commit                   # 写盘后自动提交
+.\browser\update.ps1 -Apply -Commit -Push             # 提交并推送
+.\browser\update.ps1 -Apply -Only ferrylink,betterx   # 只同步其中几个（manifest 里的 id）
+```
+
+默认只查不写：「上游发了新版」和「我决定跟进」是两件事 —— 前者随时发生，后者要顺手校准根目录 `README.md` 里那些取决于实现的判断。`-Commit` 只 stage 受管文件（6 个镜像 + `manifest.json` + `SOURCES.md`），`browser/` 下的其它改动不会被卷进同步提交。上游没动静时加 `-Commit` 也有用：它会收掉上一次中途中断留下的未提交结果。
+
+Windows 上可以让它自己跑：
+
+```powershell
+.\browser\update.ps1 -RegisterTask                                       # 每周一 09:00，只提交不推送
+.\browser\update.ps1 -RegisterTask -Push -TaskDay Friday -TaskAt 20:00   # 连推送一起做
+Unregister-ScheduledTask -TaskName lytree-script-browser-sync -Confirm:$false
+```
+
+计划任务以当前用户身份、仅在登录状态下运行；推送是外部动作，只有注册时带上 `-Push` 才会写进任务命令行。两个自维护脚本（`get-microsoft-rewards` / `telegram-media-downloader-merged`）是发布源，由本仓库自己升版本，不在这条自动更新的链路上。
 
 ## 来源记录
 
@@ -47,7 +71,7 @@ node third-party/sync.mjs --only=betterx --only=douyin-dl
 [`SOURCES.md`](SOURCES.md)（每次同步自动重写，别手工改）给出人能读的对照表：
 
 ```
-node third-party/sync.mjs --report    # 同一张表打到 stdout
+node browser/sync.mjs --report    # 同一张表打到 stdout
 ```
 
 `manifest.json` 里每条记录的 `source` 字段是机器可读的那份：
@@ -62,8 +86,8 @@ node third-party/sync.mjs --report    # 同一张表打到 stdout
 
 ## 后期更新的标准动作
 
-1. `node third-party/sync.mjs --check` —— 看谁动了。版本号变了会显示 `旧 → 新`；文件没变但上游有新提交会标「上游有新提交，本文件未变」，那可忽略。
-2. `node third-party/sync.mjs` —— 真正拉取，`manifest.json` 与 `SOURCES.md` 一起刷新。
+1. `node browser/sync.mjs --check` —— 看谁动了。版本号变了会显示 `旧 → 新`；文件没变但上游有新提交会标「上游有新提交，本文件未变」，那可忽略。
+2. `node browser/sync.mjs` —— 真正拉取，`manifest.json` 与 `SOURCES.md` 一起刷新。
 3. 回头校准仓库根目录 `README.md`：版本号、以及那些「取决于实现」的判断（`@namespace` 是啥、`@updateURL` 指向哪、有没有外部依赖、权限面多大）。这些会随上游重写而失效，镜像就是用来复核它们的。
 
 ## 更新镜像的节奏
