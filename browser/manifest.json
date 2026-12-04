@@ -1,6 +1,6 @@
 {
   "note": "README「关联脚本」中列出的第三方脚本的本地只读镜像。文件内容不做任何修改；安装请用 README 里的上游地址，不要据此清单重新分发。",
-  "syncedAt": "2026-12-02",
+  "syncedAt": "2026-12-04",
   "scripts": [
     {
       "id": "github-enhanced",
@@ -83,15 +83,15 @@
       "alternates": [
         "https://cdn.jsdelivr.net/gh/Wjavan/FerryLink@main/%E7%BD%91%E7%9B%98%E7%9B%B4%E9%93%BE%E4%B8%8B%E8%BD%BD%E5%8A%A9%E6%89%8B.user.js"
       ],
-      "size": 310584,
-      "sha256": "91d75fe49ddd486288375a12d45a164ece507e3526229767aa760a114b713000",
+      "size": 311830,
+      "sha256": "92ce675d63a964354c6899457763bcf2c49417a61b0cee4a6dedc287af7a6196",
       "source": {
         "refType": "branch",
         "ref": "main",
-        "commit": "404301e0c60afef9eebfd8bfd7efc91363e10a6a",
-        "committedAt": "2026-12-02T15:17:51Z",
+        "commit": "4794c57017540a0319ce86d0023b8003c0c996dc",
+        "committedAt": "2026-12-03T16:29:07Z",
         "resolvedUrl": "https://raw.githubusercontent.com/Wjavan/FerryLink/main/%E7%BD%91%E7%9B%98%E7%9B%B4%E9%93%BE%E4%B8%8B%E8%BD%BD%E5%8A%A9%E6%89%8B.user.js",
-        "fetchedAt": "2026-12-02T22:25:10.774Z"
+        "fetchedAt": "2026-12-04T01:45:12.973Z"
       }
     },
     {
