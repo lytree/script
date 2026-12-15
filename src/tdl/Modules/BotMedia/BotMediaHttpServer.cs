@@ -466,7 +466,7 @@ public static class BotMediaHttpServer
                 job.ChatTitle = title;
                 if (string.IsNullOrWhiteSpace(job.Output))
                     job.Output = Path.Combine("data", "tdl", "by-start", cid.ToString());
-                job.Output = Path.GetFullPath(job.Output);
+                job.Output = BotMediaPaths.ResolveOutputRoot(job.Output, cid);
                 Directory.CreateDirectory(job.Output);
                 Persist(job);
 

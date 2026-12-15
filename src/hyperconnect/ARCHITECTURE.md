@@ -12,6 +12,9 @@ HyperConnect 是「Electron 外壳 + 原生互联宿主」两层结构：**UI �
 
 想「一条命令把文件送到指定设备」在正式版做不到；开发版才开的 DevDriver 接口可以，但 `app.isPackaged` 为真时被禁用（见 §8）。
 
+接收方向更极端：**没有任何外部入口**。手机发起后，PC 端要么点确认卡片，要么在同一个渲染进程里调
+`respondToTransfer`。脚本能做的是订阅管道上本来就在广播的事件（§13），再用 UI Automation 代点那张卡片。
+
 ---
 
 ## 2. 进程与服务拓扑
@@ -264,6 +267,9 @@ POST http://127.0.0.1:<port>/xdev/send-files
 |---|---|
 | 单批路径数 | 200，超出静默截断 |
 | 目标设备 | 无公开参数，必须 UI 选择（或 DevDriver） |
+| 接收发起方 | 只能手机发起；PC 侧无 argv/URL/IPC 入口（见 §13） |
+| 接收确认 | 必须点卡片上的「接收」（或 UI Automation 代点）；打包版禁 CDP，无进程外 JS |
+| 接收前提 | hyperConnect.exe 必须在运行（关窗口即退出进程），且隐私已同意、设备已配对 |
 | 接收条件 | 同账号或已配对，且 `capabilities.fileTransfer == true` |
 | 网络 | 局域网直连，无公网中继 |
 | 文件名 | 含非法字符整批拒绝 |
@@ -305,6 +311,7 @@ POST http://127.0.0.1:<port>/xdev/send-files
 | `parse_asar.py` | 解析 `app.asar` 头并解包 js/json 到 `asar/` |
 | `pe_probe.py` | 纯 Python 读 PE 导出/导入表，不需要 dumpbin |
 | `strs.py` | 按正则提取 ASCII / UTF-16 字符串，找管道名、CLSID、命令行开关 |
+| `recv_mock_server.cs` | 模拟主进程，在 `\\.\pipe\<name>` 上回放 `transferArrived → progress → completed`；配合 `HYPERCONNECT_PIPE` 可在没有手机的情况下自测 `recv` |
 
 常用查询：
 
@@ -427,7 +434,105 @@ argv 与 `app.commandLine.hasSwitch` 两处都查，无法用别名/环境变量
 结论：原生侧没有可编程入口；Electron 侧的 CDP 又被打包安全门挡住（§12.4）；DevDriver 只在开发构建里开启（§8）。
 所以正式版能达到的「最少交互」是：脚本把文件预填进原生发送窗口，人点一次设备。
 
-## 13. 边界
+## 13. 接收链路（`recv` 的实现）
+
+发送有 argv / `hyperconnect://` / 右键三个外部入口，**接收一个都没有**：手机发起传输，PC 端的「接收」是渲染进程里
+一次 IPC 调用。所以 `recv` 不复刻协议，只做两件事：**订阅事件** + **代点按钮**。
+
+### 13.1 为什么第三方能收到事件
+
+`InterconnectService` 用 `JsonRpcServer` 在 `\\.\pipe\miclaw-interconnect-<md5(username[:instance])>` 上做 RPC 服务端
+（`serverName=miclaw-desktop`，`protocolVersion=1.0.0`），原生宿主以 `clientId=continuity-runtime` 连上来。
+关键在广播方式：
+
+```js
+emit(e, t) { const f = aBe(e, t); for (const s of this.sessions.values()) s.handshaked && this.sendToSession(s, f); }
+```
+
+`emit` 遍历**所有**已握手会话，而不是只发给默认客户端。所以再挂一个第三方客户端（`clientName=hyperconnect-cli`），
+就能与原生宿主并行收到同一批通知，对原链路无副作用（`connectionChanged` 只认 `continuity-runtime`，
+`onClientConnection` 里过滤了）。
+
+帧格式与握手（`FrameCodec.ts` / `JsonRpcServer.ts`）：
+
+```
+帧 = 4 字节大端长度 + UTF-8 JSON（上限 16 MiB）
+
+→ {"jsonrpc":"2.0","id":"<uuid>","method":"system.handshake",
+   "params":{"protocolVersion":"1.0.0","clientName":"hyperconnect-cli",
+             "clientVersion":"0.1.0","capabilities":["binary-channel"]}}
+← {"jsonrpc":"2.0","id":"<uuid>","result":{"protocolVersion":"1.0.0",
+   "serverName":"miclaw-desktop","serverVersion":"2.0.5.610","capabilities":[...]}}
+
+← {"jsonrpc":"2.0","method":"interconnect.transferArrived","params":{...}}   // 事件（无 id）
+```
+
+服务端只注册了 `interconnect.hello / ping / login / logout` 四个 handler，`interconnect.*` 的其余方法都是
+**服务端 → 原生宿主**方向的调用，第三方客户端调用会得到 `-32601 Method not found`。
+所以能做「读」不能做「写」——这也解释了为什么没有进程外的「接收」入口。
+
+### 13.2 事件字段
+
+| 事件 | 关键字段 |
+|---|---|
+| `interconnect.transferArrived` | `operationId`、`deviceId`、`deviceName`、`fileCount`、`fileName`、`fileType`、`savePath`、`thumbnailData` |
+| `interconnect.transferProgress` | `operationId`、`direction`(`receive`)、`status`(`pending/running/transferring/waitingPeerConfirm/completed/failed/cancelled/rejected`)、`progress`、`currentSize`、`totalSize`、`savePath`、`receiveDirectory`、`receiveFilePath`、`fileCount`、`fileName` |
+| `interconnect.transferHotspotConfirmRequired` | `operationId`、`deviceId`、`role`(`receive`) |
+
+`receiveFilePath` **只在单文件完成时**给；多文件只给 `receiveDirectory`。脚本因此按「传输窗口内改动的条目」
+推断具体文件，避免把整个下载目录当成一个对象搬走。
+
+### 13.3 「接收」按钮在哪
+
+`MidropNotificationController.handleTransferArrived` 会弹一张确认卡片：
+
+```js
+await this.showNotification({ ruleKey, scopeKey: operationId, ...,
+  buttons: [{ id: "accept", textKey: "midrop.transfer.action.accept" },   // zh: 「接收」
+            { id: "reject", textKey: "midrop.transfer.action.reject" }],   // zh: 「拒绝」
+  progress: { visible: false, percent: 0 }, timeoutMs: "never" })
+```
+
+卡片不是 Windows toast，而是一个 **Electron 小窗**（`AdaptiveNotificationHost`）：
+
+```js
+new BrowserWindow({ width: 380, height: 88..132, frame:false, transparent:true, hasShadow:false,
+  show:false, skipTaskbar:true, alwaysOnTop:true, focusable:false, backgroundColor:"#00000000",
+  webPreferences: { sandbox:true, contextIsolation:true, devTools: isDev, preload: notificationPreload } })
+→ loadFile("../dist/index.html", { query: { window: "adaptiveNotification" } })
+```
+
+点按钮 → 渲染进程发 IPC(`CLOSE`, `"action:accept"`) → `dispatchAction` → `accept()` →
+`interconnectService.respondToTransfer({ operationId, accept: true })`（服务端 → 原生宿主的 `interconnect.respondToTransfer`）。
+
+因为 `focusable:false`，键盘点不动；又因为没有 CDP（§12.4），进程外唯一能「按」的方式是
+**Windows UI Automation**：脚本按进程 id + 窗口尺寸（≤700×460、`Chrome_WidgetWin_1`）找出这张卡片，
+再在它的无障碍树里找名字为「接收 / 接受 / Receive / Accept」的按钮，`InvokePattern.Invoke()`；
+Invoke 不可用时退化为把鼠标移到按钮矩形中心点一下。找不到就提示手点——与 `send` 必须点设备是同一层次的妥协。
+
+> Chromium 的 UIA 树是**按需激活**的：第一次查询往往只能看到窗口框架，等 1~2 秒后 web 内容才出现。
+> 脚本因此以 250ms 间隔重试，直到超时（`--accept-wait`，默认 8s）。
+
+### 13.4 2.0.5.610 复核结论
+
+| 项 | 2.0.4.577 | 2.0.5.610 |
+|---|---|---|
+| 管道名 / 帧格式 / 握手 | 同 | **同** |
+| 事件名与字段 | 同 | **同**（新增 `transferHotspotDisconnectConfirm` 等方法，不影响接收） |
+| 打包态拒绝调试开关 | `main.js` 内 `Pe` 黑名单 | 挪到 **`quickLock.js`**（pre-main 入口），黑名单与 `app.exit(1)` 不变 |
+| 实测 | `push` 被拒 | 带 `--remote-debugging-port=9333` 启动即打印 `[security] Debugging switches are unavailable in packaged applications.` 并以 1 退出 |
+
+即：`recv` 的读链路在 2.0.5 上依旧成立；`--auto-accept` 仍然只能靠 UI Automation，不能靠 CDP。
+
+### 13.5 本机实测
+
+- `recv --no-start`：应用未运行 → 直接报「接收端必须由 hyperConnect.exe 完成」。
+- `recv`（自动启动）：应用在本机构建环境里启动即崩（`exit 0x80000003` + `GPU process exited unexpectedly`），
+  脚本把退出码、hex、应用 stderr 尾部一起打出来，便于区分「安全门 / 冲突标记 / 崩溃」。
+- 管道客户端另用模拟服务端做了端到端自测：握手 → `interconnect.hello` → `transferArrived` →
+  `transferProgress(20/40/60/80/100)` → `completed`，`--move-to` 正确移动单文件与多文件（含空格文件名）。
+
+## 14. 边界
 
 - 只调用官方已安装组件：进程外启动 + 只读日志，**不注入、不 hook、不改安装目录**。
 - 端口文件里的 `token` 属本机凭据，不要写进日志或提交仓库。

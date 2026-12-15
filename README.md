@@ -24,7 +24,7 @@ dotnet run src/search/btsou.cs -- list
 
 | 路径 | 内容 |
 | --- | --- |
-| `src/` | 按功能分类的 C# File-Based App 脚本（tdl / search / data / files / video / crawler / office …） |
+| `src/` | 按功能分类的 C# File-Based App 脚本（tdl / search / data / files / video / Downloader / crawler / office / wechat / hyperconnect …）；共享实现放在各目录的 `Modules/` 下，通过 `#:include` 引入 |
 | `demo/`、`lib/`、`models/`、`data/`、`output/` | 示例、共享代码、模型、运行时数据与产物 |
 | `run.ps1`、`env.cs` | 统一执行入口与公共路径扩展 |
 | [`browser/`](browser/) | 2 个自维护油猴脚本（**发布源**，见[油猴脚本](#油猴脚本browser)）+ 6 个上游脚本的只读镜像与同步工具（见[第三方镜像](#第三方镜像browser)） |
@@ -289,6 +289,20 @@ dotnet src/hyperconnect/hyperconnect.cs -- send .\a.pdf .\build     # 唤起原�
 
 📖 用法见 **[`src/hyperconnect/README.md`](src/hyperconnect/README.md)**；结构与通讯链路（命名管道 JSON-RPC / 局域网 MiDrop / 第二实例 loopback / 右键共享内存 / argv 入口）、协议细节与实测踩坑见 **[`src/hyperconnect/ARCHITECTURE.md`](src/hyperconnect/ARCHITECTURE.md)**。
 
+## 其他命令行工具（src/）
+
+| 工具 | 入口 | 说明 |
+| --- | --- | --- |
+| 磁链搜索 | [`src/search/btsou.cs`](src/search/btsou.cs) | BTSOU_Plus 命令行版：`list` / `search` / `sync` / `update`；CLI、模型、正则、搜索、输出与网络拆在 `src/search/Modules/` |
+| M3U8 下载 | [`src/Downloader/M3u8Downloader.cs`](src/Downloader/M3u8Downloader.cs) | 解析 master/媒体列表、选流、并发分片下载与 AES/ChaCha20 解密、FFmpeg 合并 |
+| 慕课课堂爬取 | [`src/crawler/ModianketangCrawler.cs`](src/crawler/ModianketangCrawler.cs) | Playwright 抓取 m3u8 链接并下载；与 M3U8 下载器共用 `Downloader/Modules/M3u8DownloadCore.cs` |
+| 视频工具 | [`src/video/`](src/video/) | `DownscaleTo1080P`（4K→1080p）、`TranscodeToHevc`（HEVC 转码+校验）、`VideoBitrate`（码率查看）、`SplitVideo`（按体积无损切割）、`HevcBitratePercentTest`（VMAF 码率测试）、`MovToMp4Converter`；共用 `video/Modules/VideoToolkit.cs` 的文件发现 / ffprobe / ffmpeg 进度 |
+| 微信发送 | [`src/wechat/wechat.cs`](src/wechat/wechat.cs) | 用 FlaUI UIA3 操作已登录的微信桌面版：`status` / `tree` / `wake` / `send`；窗口、视觉、发送与 CLI 拆在 `src/wechat/Modules/` |
+
+这些脚本统一用 `run <脚本名> --help` 查看完整选项，共享模块通过 `#:include` 引入，不单独运行。
+
+## 第三方镜像（browser/）
+
 ## 第三方镜像（browser/）
 
 [`browser/`](browser/) 除了两个发布源脚本，还存着「关联脚本」表里 6 个上游脚本的**原样副本**，只用于阅读与复核，不是安装源；升级走各自上游，本仓库不跟版。
@@ -308,7 +322,7 @@ node browser/sync.mjs             # 拉取并刷新 manifest.json / SOURCES.md
 
 1. 新脚本**优先用 dotnet file-based app**（单文件 `.cs` + `#:` 指令，直接 `dotnet run`）。
 2. 确实不适合 .NET 时再考虑其他方案；Python 脚本统一用 `uv` 管理执行与依赖。
-3. 每个工具保持单文件；模块边界清晰且超过约 500 行时才拆目录。
+3. 每个工具保持单文件；模块边界清晰且超过约 500 行时才拆目录，共用运行时/解析逻辑抽到 `Modules/` 并通过 `#:include` 复用；入口文件保留可运行的 shebang 与 CLI 分发，`run.ps1` 会自动排除被 include 的共享模块并递归补全选项。
 4. CLI 支持 `--help`，成功返回 `0`、一般错误 `1`、参数错误 `2`；错误信息走 stderr。
 5. 路径用 `Path.Combine`，不硬编码盘符。
 

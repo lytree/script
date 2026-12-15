@@ -60,6 +60,10 @@ run tdlmedia index --chat @somechannel
 | `TdlForward.cs` | `deep` / `topics` / `json` | 深拷贝转发 / 论坛逐话题转发 / 按标签 JSON 转发 |
 | `TdlMedia.cs` | `index` / `download` / `split` / `group` / `find-start` | 媒体索引、下载、按 `/start` 切分、本地分组 |
 | `TdlBotMediaByStart.cs` | （无子命令） | 拉取 bot 全部媒体并按 `/start` 分组落盘，支持常驻 HTTP API |
+| `TdlWatchLinkExtractor.cs` | （无子命令） | 从频道消息提取「点击观看完整内容」等 bot `/start` 链接 |
+| `TdlWatchMediaDownloader.cs` | （无子命令） | 逐条访问 bot `/start` 链接并下载媒体到 by-start 布局 |
+| `TdlBotStartProbe.cs` | （无子命令） | 诊断：发送 `/start` 并打印机器人回复与键盘 |
+| `TmpRecoverMessages.cs` | （无子命令） | 按消息 ID 探测并补下历史窗口外的媒体 |
 
 各入口都不带参数或带 `--help` 时打印用法。
 
@@ -211,21 +215,22 @@ run tdlforward topics --source https://t.me/xxx --target https://t.me/+yyy --dry
 
 ### `json` 按标签 JSON / 目录 / 历史扫描转发
 
-三种互斥输入（必须且只能选一个）：
+四种互斥输入（必须且只能选一个）：
 
 - `--json <文件>`：单个标签导出 JSON；
 - `--dir <目录>`：目录下每个 JSON 发到同一话题（默认话题名取目录名去掉 `_by_author`）；加 `--per-file-topic` 则每个文件一个独立话题；
-- `--source <聊天> --search-tag <标签>`：直接在源聊天历史中扫描 `#标签` 并转发。
+- `--source <聊天> --search-tag <标签>`：直接在源聊天历史中扫描 `#标签` 并转发；
+- `--source <聊天>`（不带 `--search-tag`）：全量转发该聊天的历史消息到 `--topic` 指定的话题，话题不存在则新建（话题名默认取源聊天标题）。
 
 | 选项 | 默认 | 说明 |
 | --- | --- | --- |
 | `--json` | 空 | 单个标签 JSON 路径 |
 | `--dir` | 空 | 按作者拆分的目录 |
-| `--source` | 空 | `--search-tag` 模式的源聊天 |
+| `--source` | 空 | 源聊天；配合 `--search-tag` 按标签转发，单独使用时全量转发历史 |
 | `--search-tag` | 空 | 要扫描的标签（可带 `#`） |
-| `--limit` | `0` | `--search-tag` 模式最多扫描最近 N 条 |
+| `--limit` | `0` | `--search-tag` / 全量模式最多扫描最近 N 条 |
 | `--target` | `https://t.me/+CDfEHAp_CuNiYjQ1` | 目标链接，支持 `t.me/c/<id>/<topicMsgId>` 指定话题 |
-| `--topic` | 空 | 目标话题名（`--json` 默认用文件名） |
+| `--topic` | 空 | 目标话题名（`--json` 默认用文件名；全量模式默认用源聊天标题） |
 | `--comments` | 开 | 转发评论 |
 | `--per-file-topic` | 关 | 仅目录模式：每个文件一个话题 |
 | `--dry-run` | 关 | 只统计分组/评论数、检查话题是否存在 |
@@ -235,6 +240,7 @@ run tdlforward topics --source https://t.me/xxx --target https://t.me/+yyy --dry
 run tdlforward json --json out/xxx_by_tag/素人.json --topic 素人
 run tdlforward json --dir out/xxx_by_tag --target https://t.me/+yyy --per-file-topic
 run tdlforward json --source @somechannel --search-tag 素人 --dry-run
+run tdlforward json --source https://t.me/srqlxm --topic https://t.me/srqlxm --comments false
 ```
 
 ---
@@ -392,7 +398,28 @@ curl -X POST http://127.0.0.1:8788/preview -d '{"chat":"@haoren004_bot"}'
 
 ---
 
-## 9. 数据目录与日志
+## 9. 频道链接提取与 bot 媒体下载
+
+`TdlWatchLinkExtractor` 从频道消息起点一直拉到最新，提取消息文本实体 / 内联键盘 / 链接预览中的 bot `/start` 链接；`TdlWatchMediaDownloader` 顺序访问这些链接并把 bot 回传的媒体写入 `data/tdl/by-start/<botChatId>/<NNNN>_start_<yyyyMMdd_HHmmss>/`，通过 `_downloaded.json` 台账跳过已下载链接。
+
+| 工具 | 说明 |
+| --- | --- |
+| `TdlWatchLinkExtractor.cs` | `--link <频道消息链接>` 提取链接（`--all` 输出全部含链接消息，`--max-messages` 限制扫描数） |
+| `TdlWatchMediaDownloader.cs` | `--links <json>` / `--test <url>` 顺序下载（`--limit`、`--start`、`--wait`、`--delay`、`--by-start-root`、`--output`） |
+| `TdlBotStartProbe.cs` | 传入单条 bot `/start` 链接，打印机器人回复内容与内联键盘，用于排查鉴权拦截 |
+| `TmpRecoverMessages.cs` | `--chat <聊天> --ids <消息ID列表>` 探测并可选 `--download`，补下因超时被历史窗口淘汰的消息 |
+
+```powershell
+run tdlwatchlinkextractor --link https://t.me/<channel>/<msgNumber> --output data/tdl/watch-links/<channel>_latest.json
+run tdlwatchmediadownloader --links data/tdl/watch-links/<channel>_latest.json --wait 90 --delay 3000
+run tdlbotstartprobe "https://t.me/<bot>?start=<payload>"
+```
+
+> 同一时刻只允许一个 TDLib 进程占用 `~/.tdl/db`，批量任务请顺序运行。
+
+---
+
+## 10. 数据目录与日志
 
 | 路径 | 内容 |
 | --- | --- |
@@ -401,13 +428,15 @@ curl -X POST http://127.0.0.1:8788/preview -d '{"chat":"@haoren004_bot"}'
 | `data/tdl/downloads/` | `TdlMedia download` 下载的文件 |
 | `data/tdl/sessions/` | `TdlMedia split` 按 `/start` 切分后的目录 |
 | `data/tdl/grouped/` | `TdlMedia group` 分组结果 |
-| `data/tdl/by-start/` | `TdlBotMediaByStart` 的输出 |
+| `data/tdl/by-start/` | `TdlBotMediaByStart` / `TdlWatchMediaDownloader` 的输出 |
+| `data/tdl/by-start/_downloaded.json` | `TdlWatchMediaDownloader` 按链接 URL 去重的台账 |
+| `data/tdl/watch-links/` | `TdlWatchLinkExtractor` 提取的 bot `/start` 链接清单 |
 | `*.log` | 各命令的运行日志（如 `tdl-upload.log`、`tdl-forward-json.log`） |
 | `forward-*.db` | 转发去重记录（SQLite） |
 
 ---
 
-## 10. 常见问题
+## 11. 常见问题
 
 **报错「缺少 tdl_api_id 或 tdl_api_hash」**
 按 1.1 节设置 User 级环境变量，新开终端后重试。
@@ -426,7 +455,7 @@ curl -X POST http://127.0.0.1:8788/preview -d '{"chat":"@haoren004_bot"}'
 
 ---
 
-## 11. 文件结构
+## 12. 文件结构
 
 ```
 src/tdl/
@@ -435,7 +464,11 @@ src/tdl/
 ├── TdlUpload.cs               # files / folder
 ├── TdlForward.cs              # deep / topics / json
 ├── TdlMedia.cs                # index / download / split / group / find-start
-├── TdlBotMediaByStart.cs      # 媒体拉取 + /start 分组 + HTTP API（入口 274 行）
+├── TdlBotMediaByStart.cs      # 媒体拉取 + /start 或文本锚点分组 + HTTP API（入口）
+├── TdlWatchLinkExtractor.cs   # 频道消息 → bot /start 链接清单
+├── TdlWatchMediaDownloader.cs # bot /start 链接 → by-start 媒体下载 + 去重台账
+├── TdlBotStartProbe.cs        # 诊断 bot /start 回复
+├── TmpRecoverMessages.cs      # 按消息 ID 探测 / 补下媒体
 ├── TdlEnv.cs                  # 强类型 API 的会话/登录/日志封装
 ├── TdlUpdateHandler.cs        # 强类型 API 的 NDJSON 更新处理
 ├── TdlDownloadTracker.cs      # 下载进度跟踪
@@ -446,8 +479,8 @@ src/tdl/
     ├── TdlJsonEventLoop.cs    # JSON 接口会话循环 + 初始化
     ├── TdlChatCommands.cs     # TdlChat 子命令实现
     ├── TdlDeleteCommands.cs   # TdlDelete 子命令实现
-    ├── TdlUploadCommands.cs   # TdlUpload 子命令实现
-    ├── TdlForwardCommands.cs  # TdlForward 子命令实现
+    ├── Upload/                # TdlUpload 子命令：TdlUploadFilesCommand / TdlUploadFolderCommand
+    ├── Forward/               # TdlForward 子命令：Deep / Topics / Json
     ├── Media/                 # TdlMedia 的 5 条子命令实现
     └── BotMedia/              # TdlBotMediaByStart 的模型 / 流水线 / HTTP 服务
 ```

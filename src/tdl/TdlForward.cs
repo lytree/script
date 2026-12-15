@@ -5,7 +5,9 @@
 #:include TdlEnv.cs
 #:include TdlForwardDbContext.cs
 #:include TdlForwardService.cs
-#:include Modules/TdlForwardCommands.cs
+#:include Modules/Forward/TdlForwardDeepCommand.cs
+#:include Modules/Forward/TdlForwardTopicsCommand.cs
+#:include Modules/Forward/TdlForwardJsonCommand.cs
 
 #:package TDLib@*
 #:package tdlib.api@*
@@ -35,7 +37,7 @@
 //
 //   说明: 由原 TdlForward.cs / TdlForwardForumTopics.cs / TdlForwardJson.cs 合并而来。
 //
-//   Tab 补全选项清单（与 Modules/TdlForwardCommands.cs 保持一致）:
+//   Tab 补全选项清单（与 Modules/Forward/*.cs 保持一致）:
 //   "--source" "--limit" "--comments" "--target" "--topic" "--dry-run"
 //   "--json" "--dir" "--search-tag" "--per-file-topic" "--delete-topic"
 // ============================================================================

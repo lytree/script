@@ -34,7 +34,7 @@ script/
 ├── env.cs                 # 路径扩展：Path.EntryPointDataPath() 等（tdl 系列广泛复用）
 ├── Directory.Build.props  # 开启 Include/Transitive 指令；屏蔽一批 nullable 警告
 ├── NuGet.config
-├── .agents/skills/dotnet-file-based-apps/   # 本地 skill，写 file-based app 前先读
+├── .agents/skills/        # 本地 skills：file-based app 规范 + 本仓库工具用法（如 telegram-watch-download）
 │
 ├── chunsou/               # 独立子项目：Web 指纹识别（GPL-3.0，移植自 Funsiooo/chunsou）
 │   ├── chunsou.cs         #   唯一入口，顶部 #:include 14 个 Modules/*.cs
@@ -49,27 +49,32 @@ script/
 │   │   ├── Modules/       #     共享代码：TdlJsonRuntime/TdlJsonEventLoop（JSON 接口）
 │   │   │                  #     Media/ 下为 TdlMedia 的 5 条子命令实现
 │   │   │                  #     BotMedia/ 下为 TdlBotMediaByStart 的模型/流水线/HTTP 服务
-│   │   │                  #     及 TdlChat/TdlDelete/TdlUpload/TdlForward 多子命令实现
+│   │   │                  #     Forward/、Upload/、Media/ 分别按子命令拆分
+│   │   │                  #     TdlChat/TdlDelete 命令实现位于 Modules/ 根目录
 │   │   ├── TdlChat.cs     #     子命令 list / users（原 TdlChatList + TdlChatUsers）
 │   │   ├── TdlDelete.cs   #     子命令 clear / range（原 TdlClearmMessage + TdlDeleteByMessageIdRange）
 │   │   ├── TdlUpload.cs   #     子命令 files / folder（原 TdlUpload + TdlUploadByFolder）
 │   │   ├── TdlForward.cs  #     子命令 deep / topics / json（原 TdlForward + ForwardForumTopics + ForwardJson）
 │   │   ├── TdlMedia.cs    #     子命令 index / download / split / group / find-start
-│   │   ├── TdlBotMediaByStart.cs  # 单文件入口（274 行），实现见 Modules/BotMedia/
+│   │   ├── TdlBotMediaByStart.cs  # 单文件入口，实现见 Modules/BotMedia/
+│   │   ├── TdlWatchLinkExtractor.cs / TdlWatchMediaDownloader.cs  # 频道链接提取 → bot /start 媒体下载
+│   │   ├── TdlBotStartProbe.cs / TmpRecoverMessages.cs            # 诊断与按消息 ID 补下
 │   │   └── ...            #     其余单文件工具，通过 #:include 复用 TdlEnv/TdlUpdateHandler
-│   ├── search/btsou.cs    #   BTSOU_Plus 磁链搜索
+│   ├── search/            #   btsou.cs 入口 + Modules/（CLI/模型/正则/搜索/输出/HTTP）
 │   ├── data/              #   Excel 导入、去重、innodb 分页
 │   ├── files/             #   批量重命名 / 移动 / 图片修复
-│   ├── video/             #   MOV→MP4 转码、视频字符检测
-│   ├── crawler/           #   Playwright / 慕课网爬虫
-│   ├── pdf/ReadPdf.cs
+│   ├── video/             #   转码/切割/码率/字符检测；Modules/VideoToolkit.cs 共用 ffprobe/ffmpeg/文件发现
+│   ├── Downloader/        #   M3U8 下载入口 + Modules/M3u8DownloadCore.cs（解析/解密/分片/合并）
+│   ├── crawler/           #   Playwright / 慕课网爬虫（复用 M3U8 下载核心）
+│   ├── pdf/               #   ReadPdf / ocr
 │   ├── office/            #   Word / Excel / PPT 生成与读取（OfficeIMO，含 word/excel/ppt/read + 共用数据模块）
 │   ├── html/Playwright.cs
 │   ├── Http/              #   api.cs / Json.cs
 │   ├── Screen/screen.cs
 │   ├── AI/1.cs
 │   ├── hyperconnect/      #   小米互联原生文件传输调用
-│   │                      #   hyperconnect.cs（info/doctor/devices/send/push）+ README（用法）+ ARCHITECTURE.md（结构/链路/push 原理）
+│   │                      #   hyperconnect.cs 入口 + Modules/（命令/路径/发送/接收/UIA/管道）+ README + ARCHITECTURE.md
+│   ├── wechat/            #   微信 UIA 自动化入口 + Modules/（Win32/窗口/视觉/发送/CLI）
 │   ├── Avalonia/          #   GUI 实验（含 .fsx）
 │   └── Helper/            #   Bytes / DateTime / Images / Json / Plot，被大量 #:include
 │
@@ -103,7 +108,7 @@ run src/search/btsou.cs --help
 .\run.ps1 btsou --pages 3
 ```
 
-Tab 补全行为：第 1 个位置参数补全仓库内所有 `.cs`/`.ps1`；选定脚本后按空格补全会列出该脚本源码里出现的所有 `--xxx` 选项；`--p<Tab>` 按前缀过滤。
+Tab 补全行为：第 1 个位置参数补全独立 `.cs` 与 `.ps1`（被其他文件 `#:include` 的共享实现不会列出，旧的无 shebang 入口仍保留）；选定脚本后按空格补全会递归读取其 `#:include`，列出所有子命令实现中的 `--xxx` 选项；`--p<Tab>` 按前缀过滤。
 
 不用 `run.ps1` 时：
 
@@ -171,6 +176,10 @@ root.Parse(args).Invoke();
 | TDLib JSON 接口（TdJsonClient）运行时 | `src/tdl/Modules/TdlJsonRuntime.cs` + `TdlJsonEventLoop.cs`（`using static TdlJsonRuntime;` 直接调用） |
 | Office 文档生成 / 读取（docx/xlsx/pptx） | `src/office/` —— OfficeIMO 3.6.x，`word.cs` / `excel.cs` / `ppt.cs` / `read.cs`，共用 `Modules/DemoData.cs` |
 | 命令行参数定义 | 参考 `chunsou/Modules/CliOptions.cs`（System.CommandLine 集中声明模式） |
+| 视频文件发现 / ffprobe / ffmpeg 进度 | `src/video/Modules/VideoToolkit.cs`（保留各脚本自己的编码与校验策略） |
+| M3U8 解析、加密分片、解密、合并 | `src/Downloader/Modules/M3u8DownloadCore.cs`（独立下载器与慕课爬虫共用） |
+| 搜索 CLI / HTTP / 输出分层 | `src/search/Modules/`；微信窗口、UIA、发送与 CLI 分层见 `src/wechat/Modules/` |
+| HyperConnect 命令、路径、发送与接收 | `src/hyperconnect/Modules/Hc*.cs`，入口仅保留包引用与 `RootCommand` 分发 |
 | 终端表格 / 进度条 | `Spectre.Console`（`Table`、`Progress`、`FigletText`） |
 
 `#:include` 的路径是**相对于当前文件**的，写的时候按引用方位置算。同一个文件被 include 多次会报重复定义，共享代码要保证「可重复 include」。

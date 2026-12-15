@@ -68,7 +68,7 @@ async Task Main(string[] args)
     var optServe = new Option<bool>("--serve") { Description = "启动常驻 HTTP 运行时 API, 供多个进程提交/查询下载任务" };
     var optPort = new Option<int>("--port") { DefaultValueFactory = _ => 8788, Description = "HTTP API 监听端口 (仅绑定 127.0.0.1)" };
     var optMaxJobs = new Option<int>("--max-jobs") { DefaultValueFactory = _ => 1, Description = "同时执行的下载任务数上限: 1(默认)=同步队列, 任务按提交顺序逐个跑; >1 才并行" };
-    var optOutput = new Option<string?>("--output") { Description = "输出根目录 (默认 data/tdl/by-start/<chatId>)" };
+    var optOutput = new Option<string?>("--output") { Description = "输出根目录 (默认 data/tdl/by-start/<chatId>; 相对路径按项目根目录解析, 不是进程 CWD)" };
     var optConcurrency = new Option<int>("--concurrency") { DefaultValueFactory = _ => 4, Description = "并发下载数 (1-16)" };
     var optTypes = new Option<string?>("--types") { Description = "只下载指定类型, 逗号分隔 (Photo,Video,Document,Animation,Audio,VoiceNote,VideoNote); 默认全部" };
     var optMax = new Option<int>("--max") { DefaultValueFactory = _ => 0, Description = "最多下载 N 个文件 (0=全部)" };
@@ -233,7 +233,8 @@ async Task Main(string[] args)
         }
 
         // 输出根目录先定下来: 后面「排除已下载」要扫它
-        var outputRoot = outputArg ?? Path.Combine("data", "tdl", "by-start", chatId.ToString());
+        // 相对路径按项目根目录解析 (而非进程 CWD), 避免被下载到宿主安装目录下
+        var outputRoot = BotMediaPaths.ResolveOutputRoot(outputArg, chatId);
 
         // ── 3. 拉取全部历史消息 ──────────────────────────────────
         LogInfo("拉取历史消息 (getChatHistory)...");

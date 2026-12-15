@@ -95,3 +95,45 @@ public class DownloadStats
     public long PlannedBytes { get; set; }
     public TimeSpan Elapsed { get; set; }
 }
+
+/// <summary>
+/// 输出目录解析。相对路径不能直接交给 Path.GetFullPath —— 那会按进程 CWD 解析,
+/// 而进程 CWD 往往是被宿主拉起的安装目录 (例如 D:\WorkBuddy\versions\x.y.z),
+/// 结果媒体被下载到程序安装目录下。这里统一按「项目根目录」解析。
+/// </summary>
+public static class BotMediaPaths
+{
+    /// <summary>
+    /// 项目根目录: 优先取宿主注入的工作区环境变量, 都没有则退回进程 CWD。
+    /// </summary>
+    public static string ProjectRoot { get; } = ResolveProjectRoot();
+
+    static string ResolveProjectRoot()
+    {
+        // CODEBUDDY_PROJECT_DIR / CLAUDE_PROJECT_DIR 由宿主 (WorkBuddy / Claude Code) 注入
+        foreach (var name in new[] { "CODEBUDDY_PROJECT_DIR", "CLAUDE_PROJECT_DIR" })
+        {
+            var value = Environment.GetEnvironmentVariable(name);
+            if (!string.IsNullOrWhiteSpace(value) && Directory.Exists(value))
+            {
+                return Path.GetFullPath(value);
+            }
+        }
+        return Directory.GetCurrentDirectory();
+    }
+
+    /// <summary>
+    /// 解析输出根目录: 绝对路径原样规范化; 相对路径按项目根目录拼接;
+    /// 未指定时用默认值 data/tdl/by-start/&lt;chatId&gt;。
+    /// </summary>
+    public static string ResolveOutputRoot(string? outputArg, long chatId)
+    {
+        var raw = string.IsNullOrWhiteSpace(outputArg)
+            ? Path.Combine("data", "tdl", "by-start", chatId.ToString())
+            : outputArg;
+
+        return Path.IsPathRooted(raw)
+            ? Path.GetFullPath(raw)
+            : Path.GetFullPath(Path.Combine(ProjectRoot, raw));
+    }
+}

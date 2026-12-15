@@ -33,13 +33,34 @@ param(
 # ---- 仓库根目录 ----
 $script:RunRepoRoot = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
 
-# ---- 脚本发现(排除自身、bin / obj / .git / btsou_results) ----
+# ---- 控制台编码 ----
+# 中文 Windows 下 pwsh 的 [Console]::OutputEncoding 默认是 gb2312,
+# 而 .NET 脚本输出 UTF-8,会被解成乱码("鎶婂ぇ瑙嗛").统一成 UTF-8 解决。
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+
+# ---- 脚本发现(排除自身、bin / obj / .git / .agents / btsou_results) ----
 function Initialize-RunScripts {
-    Get-ChildItem -Path $script:RunRepoRoot -Recurse -Include *.cs, *.ps1 -File |
+    $candidates = @(Get-ChildItem -Path $script:RunRepoRoot -Recurse -Include *.cs, *.ps1 -File |
         Where-Object {
             $_.Name -ne 'run.ps1' -and
-            $_.FullName -notmatch '[\\/](\.git|bin|obj|btsou_results)[\\/]'
-        } |
+            $_.FullName -notmatch '[\\/](\.git|\.agents|bin|obj|btsou_results)[\\/]'
+        })
+
+    # 被 #:include 的 .cs 是共享实现，不是独立入口；没有 shebang 的旧脚本仍保留。
+    $included = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($file in $candidates | Where-Object Extension -eq '.cs') {
+        try { $raw = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction Stop } catch { continue }
+        foreach ($m in [regex]::Matches($raw, '(?m)^\s*#:include\s+(.+?)\s*$')) {
+            $include = $m.Groups[1].Value.Trim().Trim('"')
+            try {
+                $fullPath = [IO.Path]::GetFullPath((Join-Path $file.DirectoryName $include))
+                [void]$included.Add($fullPath)
+            } catch {}
+        }
+    }
+
+    $candidates |
+        Where-Object { $_.Extension -eq '.ps1' -or -not $included.Contains($_.FullName) } |
         ForEach-Object {
             $rel = $_.FullName.Substring($script:RunRepoRoot.Length).TrimStart('\', '/')
             [pscustomobject]@{
@@ -92,17 +113,31 @@ function Get-RunScriptOptions {
         return @()
     }
     $opts = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-    try {
-        $c = Get-Content -LiteralPath $abs -Raw -ErrorAction Stop
-        foreach ($m in [regex]::Matches($c, '["'']--[a-zA-Z][a-zA-Z0-9-]+["'']')) {
-            $v = $m.Value.Trim("'", '"')
-            if ($v.Length -gt 2) { [void]$opts.Add($v) }
-        }
-        foreach ($m in [regex]::Matches($c, '["'']-[a-zA-Z][a-zA-Z0-9]*["'']')) {
-            $v = $m.Value.Trim("'", '"')
-            if ($v.Length -eq 2) { [void]$opts.Add($v) }
-        }
-    } catch {}
+    $visited = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+
+    function Add-OptionsFromFile {
+        param([string]$FilePath)
+        if (-not (Test-Path -LiteralPath $FilePath) -or -not $visited.Add($FilePath)) { return }
+
+        try {
+            $c = Get-Content -LiteralPath $FilePath -Raw -ErrorAction Stop
+            foreach ($m in [regex]::Matches($c, '["'']--[a-zA-Z][a-zA-Z0-9-]+["'']')) {
+                $v = $m.Value.Trim("'", '"')
+                if ($v.Length -gt 2) { [void]$opts.Add($v) }
+            }
+            foreach ($m in [regex]::Matches($c, '["'']-[a-zA-Z][a-zA-Z0-9]*["'']')) {
+                $v = $m.Value.Trim("'", '"')
+                if ($v.Length -eq 2) { [void]$opts.Add($v) }
+            }
+            foreach ($m in [regex]::Matches($c, '(?m)^\s*#:include\s+(.+?)\s*$')) {
+                $include = $m.Groups[1].Value.Trim().Trim('"')
+                $include = Join-Path (Split-Path -Parent $FilePath) $include
+                Add-OptionsFromFile ([System.IO.Path]::GetFullPath($include))
+            }
+        } catch {}
+    }
+
+    try { Add-OptionsFromFile $abs } catch {}
     $sorted = @($opts | Sort-Object)
     $script:RunOptionCache[$resolved] = $sorted
     return $sorted

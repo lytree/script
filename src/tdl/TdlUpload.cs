@@ -3,7 +3,8 @@
 #:include ../../env.cs
 #:include TdlUpdateHandler.cs
 #:include TdlEnv.cs
-#:include Modules/TdlUploadCommands.cs
+#:include Modules/Upload/TdlUploadFilesCommand.cs
+#:include Modules/Upload/TdlUploadFolderCommand.cs
 
 #:package TDLib@*
 #:package tdlib.api@*
@@ -29,7 +30,7 @@
 //
 //   说明: 由原 TdlUpload.cs / TdlUploadByFolder.cs 合并而来。
 //
-//   Tab 补全选项清单（与 Modules/TdlUploadCommands.cs 保持一致）:
+//   Tab 补全选项清单（与 Modules/Upload/*.cs 保持一致）:
 //   "--path" "--chat" "--topic" "--threads" "--limit" "--caption" "--include" "--exclude"
 //   "--rm" "--photo" "--src" "--parallel" "--skip-meta" "--dry-run" "--from"
 // ============================================================================

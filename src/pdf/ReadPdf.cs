@@ -2,6 +2,8 @@
 
 #:package PdfPig@*
 
+using System.Text;
+
 // ============================================================
 // ReadPdf.cs — 用 PdfPig 直接读取 PDF，提取文字与版式（坐标 / 文本块）
 //
@@ -160,8 +162,8 @@ void ExtractLetters(Page page, StringBuilder writer)
     {
         writer.AppendLine(
             $"{letter.Value}\t" +
-            $"x={letter.StartX:0.0} y={letter.StartY:0.0}\t" +
-            $"w={letter.GlyphRectangle.Width:0.0} h={letter.GlyphRectangle.Height:0.0}");
+            $"x={letter.BoundingBox.BottomLeft.X:0.0} y={letter.BoundingBox.BottomLeft.Y:0.0}\t" +
+            $"w={letter.BoundingBox.Width:0.0} h={letter.BoundingBox.Height:0.0}");
     }
 }
 
