@@ -1,6 +1,6 @@
 {
   "note": "README「关联脚本」中列出的第三方脚本的本地只读镜像。文件内容不做任何修改；安装请用 README 里的上游地址，不要据此清单重新分发。",
-  "syncedAt": "2026-12-27",
+  "syncedAt": "2026-12-28",
   "scripts": [
     {
       "id": "github-enhanced",
@@ -78,20 +78,20 @@
       "license": "GPL-3.0",
       "file": "ferrylink.user.js",
       "upstreamFile": "网盘直链下载助手.user.js",
-      "version": "1.7.4",
+      "version": "1.7.5",
       "url": "https://raw.githubusercontent.com/Wjavan/FerryLink/main/%E7%BD%91%E7%9B%98%E7%9B%B4%E9%93%BE%E4%B8%8B%E8%BD%BD%E5%8A%A9%E6%89%8B.user.js",
       "alternates": [
         "https://cdn.jsdelivr.net/gh/Wjavan/FerryLink@main/%E7%BD%91%E7%9B%98%E7%9B%B4%E9%93%BE%E4%B8%8B%E8%BD%BD%E5%8A%A9%E6%89%8B.user.js"
       ],
-      "size": 325529,
-      "sha256": "c9b19321e30af0d1384001bcc07250001a18220ba4b1372386eac8c9f1eea695",
+      "size": 330578,
+      "sha256": "b7e6ebdc087746d7de523dec26305c9d3930bb2c0b53250a91b3bca574ea65d8",
       "source": {
         "refType": "branch",
         "ref": "main",
-        "commit": "622b2a7ba9cc3d8eb1a6484dd66644ae89f3b054",
-        "committedAt": "2026-12-27T03:11:39Z",
+        "commit": "1826555c3862e202f4eb94ed35e015542999de4b",
+        "committedAt": "2026-12-27T16:20:37Z",
         "resolvedUrl": "https://raw.githubusercontent.com/Wjavan/FerryLink/main/%E7%BD%91%E7%9B%98%E7%9B%B4%E9%93%BE%E4%B8%8B%E8%BD%BD%E5%8A%A9%E6%89%8B.user.js",
-        "fetchedAt": "2026-12-27T06:51:27.970Z"
+        "fetchedAt": "2026-12-28T07:43:39.258Z"
       }
     },
     {
