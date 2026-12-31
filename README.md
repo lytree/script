@@ -70,7 +70,7 @@ https://raw.githubusercontent.com/lytree/script/main/browser/telegram-media-down
 
 <sub>由三份上游实现（Nestor Qin / yoshiko.wisoky / copyMister）与旧 `telegram-only` 变体合并而成的单一实现：受限频道下载、WebA(webz) + WebK(webk) 双端挂载、原生 `downloadToDisc` 通道优先、任务面板（标题栏可拖动、位置记忆、双击复位、取消 / 重试 / 续传 / 4 MB 分片）、右键菜单与选择栏批量下载、整组下载（相册 + 评论区）、受保护消息 `.no-forwards` 文字复制解锁、五语 i18n；不含任何推广 / 邀请 / 统计外链。**注意：这是新的脚本身份**，旧版 `telegram-only`（v1.0.7）已下线，请先停用/卸载旧版再装本脚本，否则媒体查看器会出现重复按钮。</sub>
 
-#### 3. GitHub Plus (GitHub 增强) · v0.7.2
+#### 3. GitHub Plus (GitHub 增强) · v0.7.3
 
 ```
 https://raw.githubusercontent.com/lytree/script/main/browser/github-plus.user.js
@@ -78,7 +78,7 @@ https://raw.githubusercontent.com/lytree/script/main/browser/github-plus.user.js
 
 👉 [点击安装](https://raw.githubusercontent.com/lytree/script/main/browser/github-plus.user.js)
 
-<sub>GitHub 网页增强：Release 资源显示上传者 / 下载次数 / 下载量占比直方图（可选隐藏源码压缩包并修正 Assets 计数）、Catppuccin 文件夹配色图标、代码块 Tab 宽度 / 全宽 / 光标动画、仪表盘与侧边栏布局定制、用户与仓库页扩展信息、允许给归档仓库点 Star、跟踪防护（清理统计 meta 并冻结 `fetch`）、Personal Access Token 与 API 限流状态查看。配置面板走 GM_config 菜单。**源自 PRO-2684 的 GitHub Plus（GPL-3.0）**，自 v0.7.2 起由本仓库自行维护，不再从上游同步；此前从 GreasyFork 装的用户需用上方地址**重装一次**才能接上更新链路。</sub>
+<sub>GitHub 网页增强：仓库页 Code 下拉菜单新增 **Open with VSCode Web** 入口（在 Download ZIP 上方，点击用 vscode.dev 打开当前仓库，可在设置 `additional.vscodeWeb` 关闭）；Release 资源显示上传者 / 下载次数 / 下载量占比直方图（可选隐藏源码压缩包并修正 Assets 计数）、Catppuccin 文件夹配色图标、代码块 Tab 宽度 / 全宽 / 光标动画、仪表盘与侧边栏布局定制、用户与仓库页扩展信息、允许给归档仓库点 Star、跟踪防护（清理统计 meta 并冻结 `fetch`）、Personal Access Token 与 API 限流状态查看。配置面板走 GM_config 菜单。**源自 PRO-2684 的 GitHub Plus（GPL-3.0）**，自 v0.7.2 起由本仓库自行维护，不再从上游同步；此前从 GreasyFork 装的用户需用上方地址**重装一次**才能接上更新链路。</sub>
 
 <sub>以上三个脚本给出的安装地址同时是各自的 `@downloadURL` 与 `@updateURL`。脚本管理器会按此地址定期检查版本，**升级无需重新安装**。</sub>
 
@@ -88,7 +88,7 @@ https://raw.githubusercontent.com/lytree/script/main/browser/github-plus.user.js
 | --- | --- | --- |
 | [`get-microsoft-rewards.user.js`](browser/get-microsoft-rewards.user.js) | 1.2.2 | 微软 Rewards 自动助手：本地自动搜索、每日活动、自动签到、阅读任务。多区域兼容与卡片过滤逻辑优化；**业务日期按 PT 计算**（修正与接口 UTC 日期差 8 小时、取不到当天任务的问题），每日任务批次按业务日挑选、缺失时回退到最近一批且不并入历史、不取未来批次；**浮动图标可拖拽（不记忆位置，刷新回右下角）、边缘自动避让、双击标题栏复位**，展开后标题栏也可拖，内容超长时面板内部滚动。<br>显示名：`Get Microsoft Rewards (修复/增强版)` |
 | [`telegram-media-downloader-merged.user.js`](browser/telegram-media-downloader-merged.user.js) | 1.2.2 | 从限制下载的 Telegram 频道获取图片 / 视频 / 语音 / 文件。**旧 `telegram-only` 与 `Telegram-Media-Downloader-Pro` 的合并版**：WebA(webz) + WebK(webk) 双端挂载、原生 `downloadToDisc` 通道优先；**默认不弹目录选择框，文件直接落系统下载目录**（可选指定归档目录）、任务面板（标题栏可拖动、位置记忆、双击复位、取消 / 重试 / 续传 / 4 MB 分片）、右键菜单下载、选择栏批量下载（面板显示 `n/N` 条目进度与当前文件名、可取消）、整组下载（相册 + 评论区）、受保护消息 `.no-forwards` 文字复制解锁、五语 i18n。<br>仓库侧加固：`@match` 严格限定 + 运行时域名守卫，无任何推广 / 邀请 / 统计外链。Telegram 下载脚本**只装这一个**。<br>显示名：`Telegram Media Downloader (Merged)` |
-| [`github-plus.user.js`](browser/github-plus.user.js) | 0.7.2 | GitHub 网页增强（源自 PRO-2684/GitHub_Plus，GPL-3.0）。Release 资源显示上传者 / 下载次数 / 下载量占比直方图（可选隐藏源码压缩包并修正 Assets 计数）、Catppuccin 文件与文件夹图标、代码块 Tab 宽度 / 全宽 / 光标动画、仪表盘与侧边栏布局定制、用户与仓库页扩展信息、归档仓库允许 Star、跟踪防护（清统计 meta + 冻结 `fetch`）、Personal Access Token 与 API 限流状态。<br>**自 v0.7.2 起由本仓库维护，不再跟随上游**；`@name` / `@namespace` 沿用上游身份。<br>显示名：`GitHub Plus` / `GitHub 增强` |
+| [`github-plus.user.js`](browser/github-plus.user.js) | 0.7.3 | GitHub 网页增强（源自 PRO-2684/GitHub_Plus，GPL-3.0）。**v0.7.3**：仓库页 Code 下拉菜单在 Download ZIP 上方新增「Open with VSCode Web」入口（vscode.dev 打开当前仓库）。Release 资源显示上传者 / 下载次数 / 下载量占比直方图（可选隐藏源码压缩包并修正 Assets 计数）、Catppuccin 文件与文件夹图标、代码块 Tab 宽度 / 全宽 / 光标动画、仪表盘与侧边栏布局定制、用户与仓库页扩展信息、归档仓库允许 Star、跟踪防护（清统计 meta + 冻结 `fetch`）、Personal Access Token 与 API 限流状态。<br>**自 v0.7.2 起由本仓库维护，不再跟随上游**；`@name` / `@namespace` 沿用上游身份。<br>显示名：`GitHub Plus` / `GitHub 增强` |
 
 ### 常见问题
 

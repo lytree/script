@@ -2,7 +2,7 @@
 // @name         GitHub Plus
 // @name:zh-CN   GitHub 增强
 // @namespace    http://tampermonkey.net/
-// @version      0.7.2
+// @version      0.7.3
 // @description  Enhance GitHub with additional features.
 // @description:zh-CN 为 GitHub 增加额外的功能。
 // @author       PRO-2684 (维护: lytree/script)
@@ -36,6 +36,7 @@
  *
  *  原作者 PRO-2684，原项目 codeberg.org/PRO-2684/GitHub_Plus，许可证 GPL-3.0。
  *  本副本自 v0.7.2 起由 lytree/script 仓库自行维护（发布源），不再跟随上游同步；
+ *  v0.7.3：仓库页 Code 下拉菜单新增「Open with VSCode Web」入口（additional.vscodeWeb）。
  *  @downloadURL / @updateURL 已指向本仓库 main 分支的 raw 地址。
  *  @name 与 @namespace 沿用上游，未改动脚本身份；老用户需按本地址重装一次才能接上自动更新。
  */
@@ -267,6 +268,12 @@
                     title: "Allow starring archived repositories",
                     type: "bool",
                     value: false,
+                },
+                vscodeWeb: {
+                    name: "💻 Open with VSCode Web",
+                    title: "Add an 'Open with VSCode Web' entry to the Code dropdown menu on repository pages (opens https://vscode.dev/github/<owner>/<repo>)",
+                    type: "bool",
+                    value: true,
                 },
                 trackingPrevention: {
                     name: "🎭 Tracking Prevention",
@@ -933,6 +940,9 @@
         file_zip: [
             "M3.5 1.75v11.5c0 .09.048.173.126.217a.75.75 0 0 1-.752 1.298A1.748 1.748 0 0 1 2 13.25V1.75C2 .784 2.784 0 3.75 0h5.586c.464 0 .909.185 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v8.586A1.75 1.75 0 0 1 12.25 15h-.5a.75.75 0 0 1 0-1.5h.5a.25.25 0 0 0 .25-.25V4.664a.25.25 0 0 0-.073-.177L9.513 1.573a.25.25 0 0 0-.177-.073H7.25a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5h-3a.25.25 0 0 0-.25.25Zm3.75 8.75h.5c.966 0 1.75.784 1.75 1.75v3a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1-.75-.75v-3c0-.966.784-1.75 1.75-1.75ZM6 5.25a.75.75 0 0 1 .75-.75h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 6 5.25Zm.75 2.25h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5ZM8 6.75A.75.75 0 0 1 8.75 6h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 8 6.75ZM8.75 3h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5ZM8 9.75A.75.75 0 0 1 8.75 9h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 8 9.75Zm-1 2.5v2.25h1v-2.25a.25.25 0 0 0-.25-.25h-.5a.25.25 0 0 0-.25.25Z",
         ],
+        code: [
+            "M4.72 3.22a.75.75 0 0 1 1.06 1.06L2.06 8l3.72 3.72a.75.75 0 1 1-1.06 1.06L.47 8.53a.75.75 0 0 1 0-1.06Zm6.56 0a.75.75 0 1 0-1.06 1.06L13.94 8l-3.72 3.72a.75.75 0 1 0 1.06 1.06l4.25-4.25a.75.75 0 0 0 0-1.06Z",
+        ],
     };
     function createOcticon(name) {
         const namespace = "http://www.w3.org/2000/svg";
@@ -1151,6 +1161,92 @@
         return true;
     }
 
+    // Open with VSCode Web
+    const vscodeWebItemClass = "ghp-vscode-web-item";
+    /**
+     * Add an "Open with VSCode Web" entry right before "Download ZIP" in the
+     * repository page's Code dropdown menu (rendered into the Primer portal).
+     */
+    function vscodeWebMenuItem() {
+        const portal = document.getElementById("__primerPortalRoot__");
+        const zipLink = portal?.querySelector('a[href$=".zip"]');
+        if (!zipLink) return;
+        const zipItem = zipLink.closest("li");
+        const menu = zipItem?.parentElement;
+        if (!zipItem || !menu) return;
+        if (menu.querySelector(`.${vscodeWebItemClass}`)) return;
+        const match = /^\/([^/]+)\/([^/]+)\/archive\//.exec(
+            new URL(zipLink.href, location.href).pathname,
+        );
+        if (!match) return;
+        const [, owner, repo] = match;
+        const item = zipItem.cloneNode(true);
+        item.classList.add(vscodeWebItemClass);
+        for (const element of item.querySelectorAll("[id]")) {
+            element.removeAttribute("id");
+        }
+        const link = item.querySelector("a");
+        if (!link) return;
+        link.href = `https://vscode.dev/github/${owner}/${repo}`;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.removeAttribute("data-turbo");
+        link.title = `Open ${owner}/${repo} in VSCode Web (vscode.dev)`;
+        const svg = link.querySelector("svg");
+        if (svg) {
+            svg.setAttribute("viewBox", "0 0 16 16");
+            svg.classList.remove("octicon-download");
+            svg.classList.add("octicon-code");
+            svg.replaceChildren();
+            const path = document.createElementNS(
+                "http://www.w3.org/2000/svg",
+                "path",
+            );
+            path.setAttribute("d", octiconPaths.code[0]);
+            svg.appendChild(path);
+        }
+        const label = [...link.querySelectorAll("*")].find(
+            (element) =>
+                element.childElementCount === 0 &&
+                element.textContent.trim() === "Download ZIP",
+        );
+        if (label) {
+            label.textContent = "Open with VSCode Web";
+        } else {
+            const fallback = document.createElement("span");
+            fallback.textContent = "Open with VSCode Web";
+            link.appendChild(fallback);
+        }
+        menu.insertBefore(item, zipItem);
+        log(`Injected "Open with VSCode Web" entry for ${owner}/${repo}`);
+    }
+    /**
+     * Observe the Primer portal root (created lazily) so the menu is updated
+     * every time it is opened.
+     */
+    function setupVscodeWebEntry() {
+        const observe = (portal) => {
+            new MutationObserver(vscodeWebMenuItem).observe(portal, {
+                childList: true,
+                subtree: true,
+            });
+        };
+        const portal = document.getElementById("__primerPortalRoot__");
+        if (portal) {
+            observe(portal);
+        } else {
+            const watcher = new MutationObserver(() => {
+                const created = document.getElementById("__primerPortalRoot__");
+                if (!created) return;
+                watcher.disconnect();
+                observe(created);
+                vscodeWebMenuItem();
+            });
+            watcher.observe(document.body, { childList: true });
+        }
+        vscodeWebMenuItem();
+    }
+
     // Tracking prevention
     function preventTracking() {
         log("Calling preventTracking");
@@ -1229,6 +1325,10 @@
     );
     document.addEventListener("turbo:load", () => updateIcons(), passive);
     documentReady.then(connectCustomMenu);
+
+    if (config.get("additional.vscodeWeb")) {
+        documentReady.then(setupVscodeWebEntry);
+    }
 
     if (location.hostname === topDomain) {
         documentReady.then(setupListeners);
