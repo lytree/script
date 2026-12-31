@@ -18,11 +18,7 @@ run src/search/btsou.cs --help
 dotnet run src/search/btsou.cs -- list
 ```
 
-更完整的仓库操作说明见 [`AGENT.md`](AGENT.md)。
-
-## 在线查看（vscode.dev）
-
-不想 clone 也能在浏览器里的 VS Code 直接看仓库：打开 <https://vscode.dev/github/lytree/script>（等价于 `https://github.com/lytree/script` 地址前加 `vscode.dev/`）。可浏览文件、搜索、开终端、看 diff；要提交改动需先登录 GitHub 并授权仓库。
+更完整的仓库操作说明见 [`AGENT.md`](AGENT.md)；不想 clone 也可以直接用 [vscode.dev 在线打开本仓库](https://vscode.dev/github/lytree/script)。
 
 ## 目录结构
 
