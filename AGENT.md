@@ -79,8 +79,8 @@ script/
 │   └── Helper/            #   Bytes / DateTime / Images / Json / Plot，被大量 #:include
 │
 ├── .github/workflows/     # browser-sync：每天同步上游脚本镜像并自动提交
-├── browser/               # 2 个自维护油猴脚本（发布源，见 README.md「油猴脚本」）
-│                          # + 6 个上游镜像（sync.mjs / update.ps1 / manifest.json / SOURCES.md）
+├── browser/               # 3 个自维护油猴脚本（发布源，见 README.md「油猴脚本」）
+│                          #   + 6 个上游镜像（sync.mjs / update.ps1 / manifest.json / SOURCES.md）
 ├── windows/               # 9 个 Windows 配置脚本（.ps1 / .bat / .cmd）
 ├── scripts/               # 迁移后仅余 LICENSE（自维护脚本的 MIT 许可）
 │
@@ -209,3 +209,4 @@ Agent 提交时照此格式写。`.gitignore` 已覆盖 `output/`、`data/` 产�
 - ❌ 不提交 `config.ini` 等含真实凭据的文件（只维护 `*.example.ini`）
 - ❌ 不擅自 push 或改远端；提交前先跑一次 `--help` 确认能启动
 - ❌ 移植/引用第三方代码时保留原 LICENSE 与版权声明（参考 `chunsou/` 的做法）
+- ❌ 不把自维护脚本（含 `github-plus.user.js`）登记进 `browser/manifest.json` —— 镜像同步会用上游覆盖本地改动

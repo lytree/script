@@ -23,6 +23,8 @@
 
 完整来源（原始文件名、下载地址、备用镜像、大小、sha256）在 [`manifest.json`](manifest.json)。本地文件名统一用 ASCII，是因为上游有的名字带中文（`网盘直链下载助手.user.js`）或带版本号（`BetterX-v4.0.0.js`），直接沿用会让每次升级都多一个文件。
 
+> 本目录另有三个**自维护发布源**，不在上表、也不在 `manifest.json`：`get-microsoft-rewards.user.js`、`telegram-media-downloader-merged.user.js`、`github-plus.user.js`（源自 PRO-2684/GitHub_Plus，自 v0.7.2 起改由本仓库维护，GPL-3.0）。它们不走同步，安装与版本说明见根目录 [`README.md`](../README.md) 的「油猴脚本」一节。
+
 ## 同步
 
 ```bash
@@ -62,7 +64,7 @@ Windows 上可以让它自己跑：
 Unregister-ScheduledTask -TaskName lytree-script-browser-sync -Confirm:$false
 ```
 
-计划任务以当前用户身份、仅在登录状态下运行；推送是外部动作，只有注册时带上 `-Push` 才会写进任务命令行。两个自维护脚本（`get-microsoft-rewards` / `telegram-media-downloader-merged`）是发布源，由本仓库自己升版本，不在这条自动更新的链路上。
+计划任务以当前用户身份、仅在登录状态下运行；推送是外部动作，只有注册时带上 `-Push` 才会写进任务命令行。三个自维护脚本（`get-microsoft-rewards` / `telegram-media-downloader-merged` / `github-plus`）是发布源，由本仓库自己升版本，不在这条自动更新的链路上（`github-plus` 虽源自上游 PRO-2684/GitHub_Plus，但已改为自维护，不登记在 `manifest.json`）。
 
 不想为它开着机器，就把同一套流程交给 GitHub Actions（[`.github/workflows/browser-sync.yml`](../.github/workflows/browser-sync.yml)）：
 

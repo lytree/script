@@ -20,6 +20,10 @@ dotnet run src/search/btsou.cs -- list
 
 更完整的仓库操作说明见 [`AGENT.md`](AGENT.md)。
 
+## 在线查看（vscode.dev）
+
+不想 clone 也能在浏览器里的 VS Code 直接看仓库：打开 <https://vscode.dev/github/lytree/script>（等价于 `https://github.com/lytree/script` 地址前加 `vscode.dev/`）。可浏览文件、搜索、开终端、看 diff；要提交改动需先登录 GitHub 并授权仓库。
+
 ## 目录结构
 
 | 路径 | 内容 |
@@ -27,7 +31,7 @@ dotnet run src/search/btsou.cs -- list
 | `src/` | 按功能分类的 C# File-Based App 脚本（tdl / search / data / files / video / Downloader / crawler / office / wechat / hyperconnect …）；共享实现放在各目录的 `Modules/` 下，通过 `#:include` 引入 |
 | `demo/`、`lib/`、`models/`、`data/`、`output/` | 示例、共享代码、模型、运行时数据与产物 |
 | `run.ps1`、`env.cs` | 统一执行入口与公共路径扩展 |
-| [`browser/`](browser/) | 2 个自维护油猴脚本（**发布源**，见[油猴脚本](#油猴脚本browser)）+ 6 个上游脚本的只读镜像与同步工具（见[第三方镜像](#第三方镜像browser)） |
+| [`browser/`](browser/) | 3 个自维护油猴脚本（**发布源**，见[油猴脚本](#油猴脚本browser)）+ 6 个上游脚本的只读镜像与同步工具（见[第三方镜像](#第三方镜像browser)） |
 | [`install-wsl-kali/windows/`](install-wsl-kali/windows/) | 3 个 Windows 环境配置脚本 + 2 份 winget 安装配置 |
 | `scripts/` | 迁移后仅余 `LICENSE`（自维护脚本的 MIT 许可） |
 
@@ -70,7 +74,17 @@ https://raw.githubusercontent.com/lytree/script/main/browser/telegram-media-down
 
 <sub>由三份上游实现（Nestor Qin / yoshiko.wisoky / copyMister）与旧 `telegram-only` 变体合并而成的单一实现：受限频道下载、WebA(webz) + WebK(webk) 双端挂载、原生 `downloadToDisc` 通道优先、任务面板（标题栏可拖动、位置记忆、双击复位、取消 / 重试 / 续传 / 4 MB 分片）、右键菜单与选择栏批量下载、整组下载（相册 + 评论区）、受保护消息 `.no-forwards` 文字复制解锁、五语 i18n；不含任何推广 / 邀请 / 统计外链。**注意：这是新的脚本身份**，旧版 `telegram-only`（v1.0.7）已下线，请先停用/卸载旧版再装本脚本，否则媒体查看器会出现重复按钮。</sub>
 
-<sub>以上地址同时是 `@downloadURL` 与 `@updateURL`。脚本管理器会按此地址定期检查版本，**升级无需重新安装**。</sub>
+#### 3. GitHub Plus (GitHub 增强) · v0.7.2
+
+```
+https://raw.githubusercontent.com/lytree/script/main/browser/github-plus.user.js
+```
+
+👉 [点击安装](https://raw.githubusercontent.com/lytree/script/main/browser/github-plus.user.js)
+
+<sub>GitHub 网页增强：Release 资源显示上传者 / 下载次数 / 下载量占比直方图（可选隐藏源码压缩包并修正 Assets 计数）、Catppuccin 文件夹配色图标、代码块 Tab 宽度 / 全宽 / 光标动画、仪表盘与侧边栏布局定制、用户与仓库页扩展信息、允许给归档仓库点 Star、跟踪防护（清理统计 meta 并冻结 `fetch`）、Personal Access Token 与 API 限流状态查看。配置面板走 GM_config 菜单。**源自 PRO-2684 的 GitHub Plus（GPL-3.0）**，自 v0.7.2 起由本仓库自行维护，不再从上游同步；此前从 GreasyFork 装的用户需用上方地址**重装一次**才能接上更新链路。</sub>
+
+<sub>以上三个脚本给出的安装地址同时是各自的 `@downloadURL` 与 `@updateURL`。脚本管理器会按此地址定期检查版本，**升级无需重新安装**。</sub>
 
 ### 脚本列表
 
@@ -78,6 +92,7 @@ https://raw.githubusercontent.com/lytree/script/main/browser/telegram-media-down
 | --- | --- | --- |
 | [`get-microsoft-rewards.user.js`](browser/get-microsoft-rewards.user.js) | 1.2.2 | 微软 Rewards 自动助手：本地自动搜索、每日活动、自动签到、阅读任务。多区域兼容与卡片过滤逻辑优化；**业务日期按 PT 计算**（修正与接口 UTC 日期差 8 小时、取不到当天任务的问题），每日任务批次按业务日挑选、缺失时回退到最近一批且不并入历史、不取未来批次；**浮动图标可拖拽（不记忆位置，刷新回右下角）、边缘自动避让、双击标题栏复位**，展开后标题栏也可拖，内容超长时面板内部滚动。<br>显示名：`Get Microsoft Rewards (修复/增强版)` |
 | [`telegram-media-downloader-merged.user.js`](browser/telegram-media-downloader-merged.user.js) | 1.2.2 | 从限制下载的 Telegram 频道获取图片 / 视频 / 语音 / 文件。**旧 `telegram-only` 与 `Telegram-Media-Downloader-Pro` 的合并版**：WebA(webz) + WebK(webk) 双端挂载、原生 `downloadToDisc` 通道优先；**默认不弹目录选择框，文件直接落系统下载目录**（可选指定归档目录）、任务面板（标题栏可拖动、位置记忆、双击复位、取消 / 重试 / 续传 / 4 MB 分片）、右键菜单下载、选择栏批量下载（面板显示 `n/N` 条目进度与当前文件名、可取消）、整组下载（相册 + 评论区）、受保护消息 `.no-forwards` 文字复制解锁、五语 i18n。<br>仓库侧加固：`@match` 严格限定 + 运行时域名守卫，无任何推广 / 邀请 / 统计外链。Telegram 下载脚本**只装这一个**。<br>显示名：`Telegram Media Downloader (Merged)` |
+| [`github-plus.user.js`](browser/github-plus.user.js) | 0.7.2 | GitHub 网页增强（源自 PRO-2684/GitHub_Plus，GPL-3.0）。Release 资源显示上传者 / 下载次数 / 下载量占比直方图（可选隐藏源码压缩包并修正 Assets 计数）、Catppuccin 文件与文件夹图标、代码块 Tab 宽度 / 全宽 / 光标动画、仪表盘与侧边栏布局定制、用户与仓库页扩展信息、归档仓库允许 Star、跟踪防护（清统计 meta + 冻结 `fetch`）、Personal Access Token 与 API 限流状态。<br>**自 v0.7.2 起由本仓库维护，不再跟随上游**；`@name` / `@namespace` 沿用上游身份。<br>显示名：`GitHub Plus` / `GitHub 增强` |
 
 ### 常见问题
 
@@ -103,6 +118,7 @@ https://raw.githubusercontent.com/lytree/script/main/browser/telegram-media-down
 
 | 日期 | 变更 | 对已装用户的影响 |
 | --- | --- | --- |
+| 2026-12 | **新增自维护脚本 `github-plus.user.js`**（GitHub Plus v0.7.2，源自 PRO-2684/GitHub_Plus，GPL-3.0），改由本仓库发布，不再从上游同步 | 此前从 GreasyFork 安装的用户 `@updateURL` 仍指向上游，不会自动切到本仓库 → **用上方地址重装一次**；`@name` / `@namespace` 未变，重装即覆盖同一脚本身份 |
 | 2026-11 | **脚本目录由 `scripts/browser/` 移到仓库根目录 `browser/`**，`@updateURL` / `@downloadURL` 改为 `raw.githubusercontent.com/lytree/script/main/browser/...`（v1.2.2） | 旧地址 `main/scripts/browser/...` 现已 404，**自动更新会静默断掉** → 用上方地址重装一次即可恢复 |
 | 2026-11 | **发布源从 `lytree/GMScript` 迁到本仓库**：脚本身份（`@name` / `@namespace`）未动，但 `@updateURL` / `@downloadURL` 改指本仓库 raw 地址（v1.2.1） | 老用户本机副本仍指向 GMScript → **用上方地址重装一次**才会接上新的更新链路；GMScript 侧 `userscripts/` 已冻结，不再推送新版 |
 | 2026-11 | 下线 `wps-auto-signin.user.js`（WPS Auto Sign-in 自动签到 v1.0.0），连同 `userscripts/tests/` 下两份测试 | raw 地址现已 404，**不再收到自动更新**；需在脚本管理器里手动停用 / 卸载。仓库不再维护该功能 |
@@ -305,7 +321,7 @@ dotnet src/hyperconnect/hyperconnect.cs -- send .\a.pdf .\build     # 唤起原�
 
 ## 第三方镜像（browser/）
 
-[`browser/`](browser/) 除了两个发布源脚本，还存着「关联脚本」表里 6 个上游脚本的**原样副本**，只用于阅读与复核，不是安装源；升级走各自上游，本仓库不跟版。
+[`browser/`](browser/) 除了三个发布源脚本，还存着「关联脚本」表里 6 个上游脚本的**原样副本**，只用于阅读与复核，不是安装源；升级走各自上游，本仓库不跟版。`github-plus.user.js` 虽是第三方脚本出身，但已改为本仓库自维护，**不在这条同步链路上**。
 
 ```bash
 node browser/sync.mjs --check     # 只比对，有更新退出码 1
@@ -328,4 +344,4 @@ node browser/sync.mjs             # 拉取并刷新 manifest.json / SOURCES.md
 
 ## 许可
 
-本仓库主体未单独声明整体许可证。`browser/` 下自维护的两个脚本沿用 [`scripts/LICENSE`](scripts/LICENSE)（MIT），`install-wsl-kali/windows/` 同理；`browser/` 里那 6 个上游镜像归各自作者所有，许可证见文件 header 与 [`browser/README.md`](browser/README.md)。各脚本另有自身许可证声明（见脚本 header 的 `@license`）。
+本仓库主体未单独声明整体许可证。`browser/` 下自维护的脚本沿用 [`scripts/LICENSE`](scripts/LICENSE)（MIT）；其中 `github-plus.user.js` 源自 PRO-2684/GitHub_Plus，沿用上游 **GPL-3.0**。`install-wsl-kali/windows/` 同理；`browser/` 里那 6 个上游镜像归各自作者所有，许可证见文件 header 与 [`browser/README.md`](browser/README.md)。各脚本另有自身许可证声明（见脚本 header 的 `@license`）。
